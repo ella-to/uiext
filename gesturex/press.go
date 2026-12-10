@@ -269,3 +269,11 @@ func (c *Confirm) Label(key string, now time.Time, normal, again string) string 
 	}
 	return normal
 }
+
+// Wake asks for a frame when the armed key runs out of time, so its label
+// goes back. Call it every frame.
+func (c *Confirm) Wake(gtx layout.Context) {
+	if c.armed != "" && gtx.Now.Before(c.until) {
+		gtx.Execute(op.InvalidateCmd{At: c.until})
+	}
+}

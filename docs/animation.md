@@ -143,7 +143,7 @@ layer.Commit()
 | `KeepVisible` | Scroll a list so the child with the focused field stays above the keyboard |
 | `BlockInput` | Swallow input over an area (a bar over a list, a screen that is moving) |
 | `Keys`, `Back` | Keyboard shortcuts; Escape and Android's Back |
-| `Confirm` | Tap again within 4 s to confirm ("Delete" becomes "Tap again to delete") |
+| `Confirm` | Tap again within 4 s to confirm ("Delete" becomes "Tap again to delete"); `Wake(gtx)` each frame turns the label back when time runs out |
 
 ## Effects
 
