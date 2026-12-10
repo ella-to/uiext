@@ -225,7 +225,9 @@ func Logo(th *theme.Theme, ic icon.Icon) TileStyle {
 	if g.IsZero() {
 		g = draw.Gradient{From: th.Palette.Primary, To: th.Palette.Primary}
 	}
-	return TileStyle{Icon: ic, Size: 72, Tone: theme.Tone{Fg: th.Palette.OnPrimary}, Gradient: g, Glow: true, IconScale: .46}
+	// Glow suits gradients; a solid mark (Paper's ink) stands plain.
+	glow := !th.Palette.PrimaryGradient.IsZero()
+	return TileStyle{Icon: ic, Size: 72, Tone: theme.Tone{Fg: th.Palette.OnPrimary}, Gradient: g, Glow: glow, IconScale: .46}
 }
 
 // Layout draws the tile.

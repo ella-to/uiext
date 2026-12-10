@@ -31,7 +31,9 @@ func (g *rig) frame() {
 		Now:         g.now,
 		Source:      g.r.Source(),
 	}
-	row := func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, 200)} }
+	row := func(gtx layout.Context) layout.Dimensions {
+		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, 200)}
+	}
 	g.s.Layout(gtx, g.th, layoutx.SafeArea{}, row)
 	g.r.Frame(gtx.Ops)
 }

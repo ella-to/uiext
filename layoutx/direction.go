@@ -16,8 +16,11 @@
 package layoutx
 
 import (
+	"image"
+
 	"gioui.org/io/system"
 	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/unit"
 )
 
@@ -30,6 +33,12 @@ func rtl(gtx layout.Context) bool {
 // right-to-left locales a horizontal flex runs from the right (the first
 // child sits at the reading start), and a vertical flex's Start and End
 // cross alignments hug the right and left edges.
+//
+// Unlike layout.Flex, a cross alignment other than Start is honoured even
+// when the constraints have a cross minimum (a row in a box of fixed
+// height): children are laid out without that minimum and the flex is
+// placed within it by the alignment, so Row{Alignment: layout.Middle}
+// centres its children in a fixed-height bar.
 type Flex layout.Flex
 
 // Row is a horizontal Flex.
@@ -38,32 +47,75 @@ type Row = Flex
 // Layout lays out children as layout.Flex does, from the reading start.
 func (f Flex) Layout(gtx layout.Context, children ...layout.FlexChild) layout.Dimensions {
 	lf := layout.Flex(f)
-	if !rtl(gtx) {
-		return lf.Layout(gtx, children...)
-	}
-	if lf.Axis == layout.Horizontal {
-		if len(children) > 1 {
-			rev := make([]layout.FlexChild, len(children))
-			for i, c := range children {
-				rev[len(children)-1-i] = c
+	if rtl(gtx) {
+		if lf.Axis == layout.Horizontal {
+			if len(children) > 1 {
+				rev := make([]layout.FlexChild, len(children))
+				for i, c := range children {
+					rev[len(children)-1-i] = c
+				}
+				children = rev
 			}
-			children = rev
+			switch lf.Spacing {
+			case layout.SpaceEnd:
+				lf.Spacing = layout.SpaceStart
+			case layout.SpaceStart:
+				lf.Spacing = layout.SpaceEnd
+			}
+		} else {
+			switch lf.Alignment {
+			case layout.Start:
+				lf.Alignment = layout.End
+			case layout.End:
+				lf.Alignment = layout.Start
+			}
 		}
-		switch lf.Spacing {
-		case layout.SpaceEnd:
-			lf.Spacing = layout.SpaceStart
-		case layout.SpaceStart:
-			lf.Spacing = layout.SpaceEnd
-		}
+	}
+	crossMin := gtx.Constraints.Min.Y
+	if lf.Axis == layout.Vertical {
+		crossMin = gtx.Constraints.Min.X
+	}
+	if crossMin == 0 || lf.Alignment == layout.Start {
 		return lf.Layout(gtx, children...)
 	}
-	switch lf.Alignment {
-	case layout.Start:
-		lf.Alignment = layout.End
-	case layout.End:
-		lf.Alignment = layout.Start
+	// Lay out without the cross minimum, then place the result in it.
+	cg := gtx
+	if lf.Axis == layout.Horizontal {
+		cg.Constraints.Min.Y = 0
+	} else {
+		cg.Constraints.Min.X = 0
 	}
-	return lf.Layout(gtx, children...)
+	m := op.Record(gtx.Ops)
+	d := lf.Layout(cg, children...)
+	call := m.Stop()
+	cross := d.Size.Y
+	if lf.Axis == layout.Vertical {
+		cross = d.Size.X
+	}
+	off := 0
+	if cross < crossMin {
+		switch lf.Alignment {
+		case layout.Middle, layout.Baseline:
+			off = (crossMin - cross) / 2
+		case layout.End:
+			off = crossMin - cross
+		}
+	}
+	pt := image.Pt(0, off)
+	if lf.Axis == layout.Vertical {
+		pt = image.Pt(off, 0)
+	}
+	st := op.Offset(pt).Push(gtx.Ops)
+	call.Add(gtx.Ops)
+	st.Pop()
+	if lf.Axis == layout.Horizontal {
+		h := max(cross, crossMin)
+		d.Baseline += h - off - cross // baselines count from the bottom
+		d.Size.Y = h
+	} else {
+		d.Size.X = max(d.Size.X, crossMin)
+	}
+	return d
 }
 
 // Inset is layout.Inset with start and end instead of left and right.

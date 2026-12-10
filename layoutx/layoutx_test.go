@@ -143,3 +143,15 @@ func TestKeyboard(t *testing.T) {
 		t.Error("Android keyboard not seen")
 	}
 }
+
+func TestRowCentresInFixedHeight(t *testing.T) {
+	a := new(int)
+	gtx := ctx(100, 40, system.LTR) // exact 100×40: a fixed-height bar
+	d := Row{Alignment: layout.Middle}.Layout(gtx, layout.Rigid(box(a, 10)))
+	if d.Size.Y != 40 {
+		t.Errorf("row height %d, want the bar's 40", d.Size.Y)
+	}
+	if hit(t, gtx.Ops, image.Pt(5, 20), a) != a || hit(t, gtx.Ops, image.Pt(5, 5), a) == a {
+		t.Error("the child is not centred vertically")
+	}
+}
