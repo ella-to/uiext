@@ -174,8 +174,8 @@ func PaperDark() Look {
 	stamp := rgb(0xFF5A44)
 	l.Palette = Palette{
 		Dark:       true,
-		Background: rgb(0x121110), Surface: rgb(0x121110), Card: rgb(0x1C1B19), Field: rgb(0x1A1917),
-		Hover: rgb(0x26241F), Border: rgb(0x2E2C28),
+		Background: rgb(0x121110), Surface: rgb(0x121110), Card: rgb(0x1C1B19), Field: rgb(0x29271F),
+		Hover: rgb(0x33302A), Border: rgb(0x2E2C28),
 		Text: rgb(0xECE7DA), TextSecondary: rgb(0xD3CEC2), Muted: rgb(0xA39E91), Faint: rgb(0x6B675E),
 		Primary: rgb(0xECE7DA), OnPrimary: rgb(0x121110),
 		Accent: stamp, AccentSoft: rgb(0x3A1E19), OnAccent: rgb(0xFFFFFF),
