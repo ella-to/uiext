@@ -47,7 +47,7 @@ func Stretch(gtx layout.Context, ws ...layout.Widget) layout.Dimensions {
 
 // Centered stacks ws top to bottom, each centred horizontally.
 func Centered(gtx layout.Context, ws ...layout.Widget) layout.Dimensions {
-	return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx, rigid(ws)...)
+	return Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx, rigid(ws)...)
 }
 
 // HStack lays ws out in a row from the reading start, centred vertically,

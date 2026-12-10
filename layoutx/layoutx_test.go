@@ -155,3 +155,21 @@ func TestRowCentresInFixedHeight(t *testing.T) {
 		t.Error("the child is not centred vertically")
 	}
 }
+
+// In a column as wide as the screen, a narrow child is still centred.
+func TestCenteredNarrowChild(t *testing.T) {
+	a := new(int)
+	gtx := ctx(100, 100, system.LTR)
+	gtx.Constraints.Min.Y = 0
+	// Like a link: it takes the width it is given as its least.
+	grow := func(gtx layout.Context) layout.Dimensions {
+		sz := image.Pt(max(10, gtx.Constraints.Min.X), 10)
+		defer clip.Rect{Max: sz}.Push(gtx.Ops).Pop()
+		event.Op(gtx.Ops, a)
+		return layout.Dimensions{Size: sz}
+	}
+	Centered(gtx, grow)
+	if hit(t, gtx.Ops, image.Pt(50, 5), a) != a || hit(t, gtx.Ops, image.Pt(5, 5), a) == a {
+		t.Error("the narrow child is not centred")
+	}
+}
