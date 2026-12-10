@@ -23,6 +23,14 @@
 //
 // Freeze holds a sheet where it is (no drags, nothing the user does closes
 // it); Modeless sheets leave the screen around them usable.
+//
+// A sheet can hold pages: when its rows change to a page opened from the
+// one shown (Settings, then one of its screens), Push slides the new page
+// in over the old, and Pop slides it away again; set Nested while a page
+// has one to go back to, and Back and the close button go back to it.
+//
+// Closing, a sheet falls away as it last looked: its rows need not be
+// laid out any more.
 package sheet
 
 import (
@@ -72,6 +80,18 @@ const (
 	Full
 	// Dialog is a centred panel that grows and fades in over a scrim.
 	Dialog
+)
+
+// CardStyle is how a Card sheet sits over the screen behind it.
+type CardStyle uint8
+
+const (
+	// CardShrink shrinks the screen behind into a card of its own, on
+	// black, as iOS page sheets do; the sheet's corners are 12 dp.
+	CardShrink CardStyle = iota
+	// CardDim leaves the screen behind in place and dims it, as Material's
+	// bottom sheets do; the sheet's corners are 28 dp.
+	CardDim
 )
 
 // HeaderStyle is how a sheet's title and close button are arranged.
@@ -127,6 +147,15 @@ type Sheet struct {
 	Keyboard bool
 	// Inset is around the rows; zero is 20 dp on the sides.
 	Inset layoutx.Inset
+	// CardStyle is how a Card sits over the screen behind it.
+	CardStyle CardStyle
+	// Nested is set while the rows are a page opened from another (see
+	// Push): Back, the close button and a tap outside go back to it,
+	// reported by WentBack, rather than closing the sheet. A drag down
+	// still closes it.
+	Nested bool
+	// Background is the panel's colour; zero is the palette's Surface.
+	Background color.NRGBA
 
 	open     bool
 	in, out  animation.Tween
@@ -145,6 +174,17 @@ type Sheet struct {
 	visAt    time.Time
 	detent   int
 	det      detents
+	back     bool // Back on a nested page (WentBack reports it once)
+
+	// The rows are recorded each frame: a page left slides away as it
+	// last looked, and so does the sheet as it closes.
+	pages   animation.Layer
+	pageT   animation.Transition
+	snap    op.CallOp // the sheet as it last looked, while it closes
+	hasSnap bool
+	lastH   int // the panel's height last frame
+	pres    Presentation
+	block   int
 }
 
 // Open shows the sheet, animating it in from now.
@@ -163,6 +203,8 @@ func (s *Sheet) Open(now time.Time) {
 	s.focusRow, s.shownRow = -1, -1
 	s.detent = max(0, min(s.InitialDetent, len(s.Detents)-1))
 	s.det = detents{}
+	s.back, s.pageT, s.hasSnap, s.lastH = false, animation.Transition{}, false, 0
+	s.pages.Release()
 	s.in.Start(now, animation.Sheet)
 	s.in.Curve = animation.EaseOutQuint
 }
@@ -176,9 +218,45 @@ func (s *Sheet) closeFrom(now time.Time, from float32) {
 		return
 	}
 	s.closing, s.from = true, max(from, 0.02)
+	// It falls away as it last looked.
+	s.snap, s.hasSnap = s.pages.Freeze()
+	s.pageT = animation.Transition{}
 	d := time.Duration(float32(animation.Sheet)*s.from) + time.Millisecond
 	s.out.Start(now, d)
 	s.out.Curve = animation.EaseOut
+}
+
+// Push slides new rows in over the sheet's current ones, from the
+// trailing edge: call it as the rows change to a page opened from the one
+// shown. On a dialog the pages cross-fade.
+func (s *Sheet) Push(now time.Time) { s.turn(now, animation.PushIn) }
+
+// Pop slides the current rows away to the trailing edge, uncovering the
+// page they were opened from: call it as the rows go back to it.
+func (s *Sheet) Pop(now time.Time) { s.turn(now, animation.PopOut) }
+
+func (s *Sheet) turn(now time.Time, k animation.Kind) {
+	if !s.open || s.closing {
+		return
+	}
+	t := animation.Transition{Kind: k, Start: now, Duration: animation.Push, Curve: animation.EaseOutQuint}
+	if s.pres == Dialog {
+		t.Kind, t.Duration = animation.CrossFade, animation.Fade
+	}
+	if t.Out, t.HasOut = s.pages.Freeze(); t.HasOut {
+		s.pageT = t
+	}
+	s.list.Position = layout.Position{} // a page opens at its top
+	s.focusRow, s.shownRow = -1, -1
+}
+
+// WentBack reports, once, that the user went back from a Nested page
+// (Back, the close button, a tap outside): show the page it came from,
+// and Pop.
+func (s *Sheet) WentBack() bool {
+	b := s.back
+	s.back = false
+	return b
 }
 
 // Visible reports whether the sheet is open or still animating out.
@@ -210,6 +288,8 @@ func (s *Sheet) progress(gtx C) float32 {
 		if !s.out.Running() {
 			s.open, s.closing = false, false
 			v = 0
+			s.hasSnap = false
+			s.pages.Release()
 		}
 	default:
 		v = s.in.Progress(gtx)
@@ -245,6 +325,11 @@ func (s *Sheet) Behind(gtx C, safe layoutx.SafeArea, w layout.Widget) D {
 	if v <= 0 || s.presentation(gtx) != Card {
 		return w(gtx)
 	}
+	if s.CardStyle == CardDim {
+		d := w(gtx.Disabled())
+		draw.Scrim(gtx, size, color.NRGBA{}, 0.32*v)
+		return d
+	}
 	paint.FillShape(gtx.Ops, color.NRGBA{A: 255}, clip.Rect{Max: size}.Op())
 	sc := 1 - 0.07*v
 	origin := f32.Pt(float32(size.X)/2, float32(gtx.Dp(safe.Top)))
@@ -275,19 +360,28 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	live := !s.closing
 	pres := s.presentation(gtx)
 	dismissable := !s.Persistent && !s.Frozen
+	s.pres = pres
+	dismiss := func() {
+		if s.Nested {
+			s.back = true
+			return
+		}
+		s.closed = true
+		s.Close(gtx.Now)
+	}
+	// While pages slide, the sheet takes no taps, nor Back.
+	steady := !s.pageT.Running(gtx.Now)
 	if live && dismissable {
-		if s.close.Clicked(gtx) || gesturex.Back(gtx) {
-			s.closed = true
-			s.Close(gtx.Now)
+		if (s.close.Clicked(gtx) || gesturex.Back(gtx)) && steady {
+			dismiss()
 		}
 		for !s.Modeless {
 			ev, ok := gtx.Event(pointer.Filter{Target: &s.scrim, Kinds: pointer.Press})
 			if !ok {
 				break
 			}
-			if e, ok := ev.(pointer.Event); ok && e.Kind == pointer.Press {
-				s.closed = true
-				s.Close(gtx.Now)
+			if e, ok := ev.(pointer.Event); ok && e.Kind == pointer.Press && steady {
+				dismiss()
 			}
 		}
 	}
@@ -348,8 +442,13 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	case withDetents:
 		hs := s.heights(maxH, func() int { return s.natural(gtx, width, header, inset, rows) })
 		height = int(s.updateDetents(gtx, hs, maxH, live))
+	case (pres == Bottom || pres == Dialog) && s.closing && s.lastH > 0:
+		height = s.lastH // the rows are not laid out while it falls away
 	case pres == Bottom || pres == Dialog:
 		height = min(maxH, s.natural(gtx, width, header, inset, rows))
+	}
+	if live {
+		s.lastH = height
 	}
 	size := image.Pt(width, max(height, 1))
 	x := (full.X - width) / 2
@@ -379,7 +478,9 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	switch pres {
 	case Bottom, Card:
 		cs = draw.Top(r)
-		if pres == Card {
+		if pres == Card && s.CardStyle == CardDim {
+			cs = draw.Top(gtx.Dp(28))
+		} else if pres == Card {
 			cs = draw.Top(gtx.Dp(12))
 		}
 		draw.EdgeShadow(gtx, image.Rect(0, -gtx.Dp(16), width, 0), false, color.NRGBA{A: 60}, vis)
@@ -388,10 +489,9 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	case Dialog:
 		draw.DeepShadow(th.Palette.Shadow).Layout(gtx, size, r)
 	}
-	bg := th.Palette.Surface
-	draw.FillCorners(gtx, draw.Rect(size), cs, bg)
-	if pres == Dialog && th.Feel.CardBorder {
-		draw.StrokeCorners(gtx, draw.Rect(size), cs, 1, th.Palette.Border)
+	bg := s.Background
+	if bg == (color.NRGBA{}) {
+		bg = th.Palette.Surface
 	}
 	panel := clip.Rect{Max: size}.Push(gtx.Ops)
 	event.Op(gtx.Ops, &s.panel) // taps on the panel do not reach the scrim
@@ -403,8 +503,35 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	cg := gtx
 	cg.Constraints = layout.Exact(size)
 	clipPanel := draw.PushRRect(gtx, draw.Rect(size), cs)
-	s.content(cg, header, inset, rows)
+	turning := s.pageT.Running(gtx.Now)
+	switch {
+	case s.closing && s.hasSnap:
+		// Falling away as it last looked; it takes no taps.
+		s.snap.Add(gtx.Ops)
+		gesturex.BlockInput(cg, &s.block)
+	default:
+		if turning {
+			cg = cg.Disabled()
+		}
+		page := s.pages.Record(cg, func(gtx C) {
+			paint.FillShape(gtx.Ops, bg, clip.Rect{Max: size}.Op())
+			s.content(gtx, header, inset, rows)
+		})
+		s.pageT.Layout(cg, page)
+		s.pages.Commit()
+		if turning {
+			// The pages take no taps while they slide.
+			gesturex.BlockInput(cg, &s.block)
+			animation.Invalidate(gtx)
+		} else if s.pageT.Kind != animation.None {
+			s.pageT = animation.Transition{}
+			s.pages.Release()
+		}
+	}
 	clipPanel.Pop()
+	if pres == Dialog && th.Feel.CardBorder {
+		draw.StrokeCorners(gtx, draw.Rect(size), cs, 1, th.Palette.Border)
+	}
 	if withDetents && live && !s.Frozen {
 		s.det.top = float32(y)
 		s.detentGrip(gtx, image.Rect(0, 0, width, gtx.Dp(72)))

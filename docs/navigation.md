@@ -130,16 +130,16 @@ if saved { s.Close(gtx.Now) }
 | Presentation | |
 |---|---|
 | `Bottom` | Rises from the bottom, as tall as its content (up to 92%), with a grab handle. Drag it down to dismiss (see below) |
-| `Card` | iOS page sheet: stops below the status bar, and the screen behind shrinks into a card. Drag it down to dismiss (see below) |
+| `Card` | A page sheet: stops below the status bar. With `CardShrink` (iOS), the screen behind shrinks into a card; with `CardDim` (Material), it stays and dims. Drag it down to dismiss (see below) |
+| `Full` | A page rising over the whole window |
+| `Dialog` | A centred panel growing in over the scrim |
+| `Auto` | `Bottom` when compact, `Dialog` otherwise |
 
 A `Bottom` or `Card` sheet without detents follows a finger on its top
 one to one. Let go past a quarter of its height, it closes from there;
 short of it, it springs back to its place, however fast the finger moved.
 The drag takes the finger only once it has moved 8 dp down, so a tap on
 the close button, even a wobbly one, stays a tap.
-| `Full` | A page rising over the whole window |
-| `Dialog` | A centred panel growing in over the scrim |
-| `Auto` | `Bottom` when compact, `Dialog` otherwise |
 
 - `Header`: `HeaderLeading` (Material), `HeaderCentered` (iOS: a centred
   title and a small round close button), or `HeaderNone`.
@@ -151,7 +151,33 @@ the close button, even a wobbly one, stays a tap.
   `layoutx.Keyboard.Up`, and the row holding the focused field (reported
   with `NoteFocus`) stays above the keyboard.
 - Closing animates from wherever the sheet is, including a drag that was
-  let go halfway.
+  let go halfway. The sheet falls away as it last looked, so you can
+  stop laying out its rows once it is closed.
+- `Background` is the panel's colour (the palette's `Surface` when zero).
+
+### Pages
+
+A sheet can open pages of its own, as Settings opens one of its screens.
+Change the rows, and tell the sheet so it slides the new page in over the
+old one (on a dialog, the pages cross-fade). While a page has one to go
+back to, set `Nested`. Back, the close button and a tap outside then go
+back, and `WentBack` reports it. A drag down still closes the sheet.
+
+```go
+if openActivity.Clicked(gtx) {
+	page = activity
+	s.Push(gtx.Now)
+}
+s.Nested = page == activity
+if s.WentBack() {
+	page = settings
+	s.Pop(gtx.Now)
+}
+s.Title = th.T(titleOf(page))
+s.Layout(gtx, th, safe, rowsOf(page)...)
+```
+
+While the pages slide, the sheet takes no taps.
 
 ### Detents, frozen and modeless sheets
 

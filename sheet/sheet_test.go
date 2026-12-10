@@ -223,3 +223,71 @@ func TestDragQuarter(t *testing.T) {
 		}
 	}
 }
+
+// A nested page goes back rather than closing: a tap outside and the
+// close button report WentBack and leave the sheet open.
+func TestNestedGoesBack(t *testing.T) {
+	g := newRig(Bottom)
+	g.s.Nested = true
+	g.send(pointer.Press, 200, 50)
+	g.send(pointer.Release, 200, 50)
+	if !g.s.WentBack() || !g.s.IsOpen() || g.s.Closed() {
+		t.Fatal("a tap outside a nested page should go back, not close")
+	}
+	if g.s.WentBack() {
+		t.Error("WentBack reported twice")
+	}
+	g.s.Nested = false
+	g.send(pointer.Press, 200, 50)
+	g.send(pointer.Release, 200, 50)
+	if !g.s.Closed() {
+		t.Error("the first page should close")
+	}
+}
+
+// Pages slide: Push starts a transition that ends on its own, and the
+// sheet takes no taps meanwhile.
+func TestPagesTurn(t *testing.T) {
+	g := newRig(Bottom)
+	g.s.Push(g.now)
+	g.now = g.now.Add(16 * time.Millisecond)
+	g.frame()
+	if !g.s.pageT.Running(g.now) || !g.s.pageT.HasOut {
+		t.Fatal("Push did not slide the page in over the last one")
+	}
+	g.send(pointer.Press, 200, 50) // the scrim, mid-slide
+	g.send(pointer.Release, 200, 50)
+	g.wait(time.Second)
+	if g.s.pageT.Kind != 0 {
+		t.Error("the slide never ended")
+	}
+	g.s.Pop(g.now)
+	g.wait(time.Second)
+	if !g.s.IsOpen() || g.s.pageT.Kind != 0 {
+		t.Error("Pop did not settle")
+	}
+}
+
+// A closing sheet falls away as it last looked, at its height, with no
+// rows given.
+func TestClosingNeedsNoRows(t *testing.T) {
+	g := newRig(Bottom)
+	h := g.s.lastH
+	g.s.Close(g.now)
+	if !g.s.hasSnap {
+		t.Fatal("no snapshot to fall away with")
+	}
+	for i := 0; i < 10; i++ {
+		g.now = g.now.Add(16 * time.Millisecond)
+		gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1},
+			Constraints: layout.Exact(image.Pt(400, 800)), Now: g.now, Source: g.r.Source()}
+		g.s.Layout(gtx, g.th, layoutx.SafeArea{})
+		if g.s.Visible() && g.s.lastH != h {
+			t.Fatalf("the height went from %d to %d as it fell", h, g.s.lastH)
+		}
+	}
+	g.wait(time.Second)
+	if g.s.Visible() || g.s.hasSnap {
+		t.Error("still visible, or still holding its snapshot")
+	}
+}
