@@ -20,6 +20,7 @@ const (
 	Expanded                  // big tablets, desktops: a sidebar and two or three panes
 )
 
+// String names the class: "compact", "medium" or "expanded".
 func (s SizeClass) String() string {
 	switch s {
 	case Medium:

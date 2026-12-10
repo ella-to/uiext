@@ -145,7 +145,7 @@ func (t *Toaster) Layout(gtx layout.Context, th *theme.Theme, bottom unit.Dp) la
 		if mw == 0 {
 			mw = 440
 		}
-		gtx.Constraints.Max.X = min(gtx.Constraints.Max.X-gtx.Dp(32), gtx.Dp(mw))
+		gtx.Constraints.Max.X = max(0, min(gtx.Constraints.Max.X-gtx.Dp(32), gtx.Dp(mw)))
 		return t.draw(gtx, th, m)
 	})
 	// It rises and fades in, and fades out at the end.
