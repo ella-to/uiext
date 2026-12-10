@@ -291,8 +291,10 @@ type SegmentedStyle struct {
 	Selected  color.NRGBA // the selected label
 	Radius    unit.Dp
 
-	th *theme.Theme
-	e  *widget.Enum
+	th     *theme.Theme
+	e      *widget.Enum
+	clicks []widget.Clickable
+	sel    int
 }
 
 // Segmented makes a segmented control for e. Labels are translated; e's
@@ -311,21 +313,36 @@ func Segmented(th *theme.Theme, e *widget.Enum, segs ...Segment) SegmentedStyle 
 	}
 }
 
+// SegmentedFor makes a segmented control for a choice kept elsewhere: it
+// shows segment selected chosen, and clicks[i] reports taps on segment i
+// (clicks has one per segment); change the choice when one is clicked.
+// Labels are translated.
+func SegmentedFor(th *theme.Theme, clicks []widget.Clickable, selected int, segs ...Segment) SegmentedStyle {
+	s := Segmented(th, nil, segs...)
+	s.clicks, s.sel = clicks, selected
+	return s
+}
+
 // Layout draws the control and handles its taps.
 func (s SegmentedStyle) Layout(gtx C) D {
 	th := s.th
 	n := len(s.Segments)
-	if n == 0 {
+	if n == 0 || (s.e == nil && len(s.clicks) < n) {
 		return D{}
 	}
-	if s.e.Value == "" {
-		s.e.Value = s.Segments[0].Key
-	}
-	sel := 0
-	for i, sg := range s.Segments {
-		if sg.Key == s.e.Value {
-			sel = i
+	sel := s.sel
+	var key any = s.e
+	if s.e != nil {
+		if s.e.Value == "" {
+			s.e.Value = s.Segments[0].Key
 		}
+		for i, sg := range s.Segments {
+			if sg.Key == s.e.Value {
+				sel = i
+			}
+		}
+	} else {
+		key = &s.clicks[0]
 	}
 	h := gtx.Dp(s.Height)
 	w := gtx.Constraints.Max.X
@@ -340,7 +357,7 @@ func (s SegmentedStyle) Layout(gtx C) D {
 		}
 		return i
 	}
-	pos := th.Anim.Value(s.e).Animate(gtx, float32(slot(sel)), animation.Quick)
+	pos := th.Anim.Value(key).Animate(gtx, float32(slot(sel)), animation.Quick)
 	x := pad + int(float32(seg)*pos+.5)
 	hl := image.Rect(x, pad, x+seg, h-pad)
 	draw.Fill(gtx, hl.Add(image.Pt(0, gtx.Dp(1))), rad-pad, color.NRGBA{A: 24})
@@ -350,7 +367,13 @@ func (s SegmentedStyle) Layout(gtx C) D {
 			defer op.Offset(image.Pt(pad+seg*slot(i), 0)).Push(gtx.Ops).Pop()
 			gtx := gtx
 			gtx.Constraints = layout.Exact(image.Pt(seg, h))
-			s.e.Layout(gtx, sg.Key, func(gtx C) D {
+			tap := func(gtx C, w layout.Widget) D {
+				if s.e != nil {
+					return s.e.Layout(gtx, sg.Key, w)
+				}
+				return s.clicks[i].Layout(gtx, w)
+			}
+			tap(gtx, func(gtx C) D {
 				c, wt := s.Text, font.Medium
 				if i == sel {
 					c, wt = s.Selected, font.SemiBold

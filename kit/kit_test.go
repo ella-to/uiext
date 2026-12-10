@@ -153,6 +153,31 @@ func TestSegmentedPicksInReadingOrder(t *testing.T) {
 	}
 }
 
+// A segmented control for a choice kept elsewhere reports the tapped
+// segment.
+func TestSegmentedFor(t *testing.T) {
+	th := theme.New(theme.AuroraLight())
+	clicks := make([]widget.Clickable, 3)
+	sel := 0
+	segs := []Segment{{Label: "System"}, {Label: "Light"}, {Label: "Dark"}}
+	frame := func(gtx layout.Context) layout.Dimensions {
+		for i := range clicks {
+			if clicks[i].Clicked(gtx) {
+				sel = i
+			}
+		}
+		gtx.Constraints.Max.X = 300
+		return SegmentedFor(th, clicks, sel, segs...).Layout(gtx)
+	}
+	g := &rig{now: time.Unix(10, 0)}
+	g.frame(frame)
+	g.tap(250, 10)
+	g.frame(frame)
+	if sel != 2 {
+		t.Errorf("tap on the last segment chose %d", sel)
+	}
+}
+
 func TestTranslatedLabels(t *testing.T) {
 	fa := i18n.New("fa", "فارسی", true, map[string]string{"Save": "ذخیره"})
 	th := theme.New(theme.AuroraDark(), theme.WithLanguage(fa))

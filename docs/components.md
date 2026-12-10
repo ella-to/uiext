@@ -117,6 +117,10 @@ kit.Slider(th, &f)                                  // f: widget.Float, 0 to 1
   }
   kit.ToggleRowFor(th, &s.notify, settings.Notify, "Notifications", "").Layout(gtx)
   ```
+
+  `kit.SegmentedFor(th, clicks, selected, segments...)` does the same for
+  a segmented control: it shows segment `selected`, and `clicks[i]`
+  reports a tap on segment `i`.
 - Lay chips out with `layoutx.Wrap{Gap: 8}.Layout(gtx, chips...)`.
 
 ## Identity
