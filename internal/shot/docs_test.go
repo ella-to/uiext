@@ -83,6 +83,7 @@ func TestDocs(t *testing.T) {
 		{"app-rtl", "paper", "dark", "fa", 390, 800, phone, nil},
 		{"app-sheet", "paper", "light", "en", 390, 800, phone, func(g *gallery.App, now time.Time) { g.Select(1); g.OpenSheet(now, sheet.Bottom) }},
 		{"app-card-sheet", "aurora", "dark", "en", 390, 800, phone, func(g *gallery.App, now time.Time) { g.Select(1); g.OpenSheet(now, sheet.Card) }},
+		{"app-detents", "paper", "light", "en", 390, 800, phone, func(g *gallery.App, now time.Time) { g.Select(1); g.OpenPlaces(now) }},
 		{"app-settings", "aurora", "light", "en", 390, 800, phone, func(g *gallery.App, _ time.Time) { g.Select(2) }},
 		{"app-tablet", "aurora", "dark", "en", 1024, 680, layoutx.SafeArea{Top: 24, Bottom: 20}, func(g *gallery.App, _ time.Time) { g.OpenSection(2) }},
 		{"app-desktop", "paper", "light", "en", 1200, 720, layoutx.SafeArea{}, func(g *gallery.App, _ time.Time) { g.OpenSection(5) }},

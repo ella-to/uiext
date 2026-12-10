@@ -63,8 +63,12 @@ type App struct {
 	indexPage nav.Page
 
 	// Sheets and toasts.
-	sheet      sheet.Sheet
-	open       [4]widget.Clickable
+	sheet sheet.Sheet
+	open  [5]widget.Clickable
+	// A sheet with detents over the playground, and its freeze switch.
+	places     sheet.Sheet
+	freeze     widget.Bool
+	placeRows  [6]widget.Clickable
 	toasts     [3]widget.Clickable
 	toaster    toast.Toaster
 	sheetName  widget.Editor
@@ -141,6 +145,34 @@ func (a *App) OpenSheet(now time.Time, p sheet.Presentation) {
 	a.sheet.Open(now)
 }
 
+// OpenPlaces opens the modeless sheet with detents (peek, half, full).
+func (a *App) OpenPlaces(now time.Time) {
+	a.places.Presentation, a.places.Title = sheet.Bottom, a.th.T("Nearby")
+	a.places.Detents, a.places.InitialDetent, a.places.Modeless = sheet.PeekHalfFull, 1, true
+	a.places.Open(now)
+}
+
+// placesRows are the detent sheet's content: a freeze switch and places.
+func (a *App) placesRows() []layout.Widget {
+	th := a.th
+	names := []string{"Harbour Café", "Old Library", "Botanical Garden", "Night Market", "Observatory", "Riverside Park"}
+	hints := []string{"Coffee · 4 min", "Books · 9 min", "Park · 12 min", "Food · 15 min", "Science · 21 min", "Park · 25 min"}
+	rows := []layout.Widget{
+		func(gtx C) D {
+			return kit.Group(th).Layout(gtx, kit.ToggleRow(th, &a.freeze, "Freeze the sheet", "It stays where it is until you unfreeze it").Layout)
+		},
+		layoutx.VGap(12),
+	}
+	var items []layout.Widget
+	for i := range names {
+		r := kit.ListRow(th, &a.placeRows[i], th.T(names[i]), th.T(hints[i]))
+		r.Leading = kit.Tile(th, icon.Pin, th.Palette.ToneFor(names[i])).Layout
+		r.Chevron = true
+		items = append(items, r.Layout)
+	}
+	return append(rows, func(gtx C) D { return kit.Group(th).Layout(gtx, items...) })
+}
+
 // Layout draws a frame of the gallery in the window, safe being the
 // system's insets.
 func (a *App) Layout(gtx C, safe layoutx.SafeArea) D {
@@ -182,6 +214,7 @@ func (a *App) Layout(gtx C, safe layoutx.SafeArea) D {
 		layoutx.VGap(20),
 		b.Layout,
 	)
+	a.places.Layout(gtx, th, safe, a.placesRows()...)
 	a.toaster.Layout(gtx, th, safe.Bottom+72)
 	return D{Size: gtx.Constraints.Max}
 }
@@ -197,10 +230,16 @@ func (a *App) update(gtx C) {
 		a.stack.Pop()
 	}
 	pres := []sheet.Presentation{sheet.Bottom, sheet.Card, sheet.Full, sheet.Dialog}
-	for i := range a.open {
+	for i := range pres {
 		if a.open[i].Clicked(gtx) {
 			a.OpenSheet(gtx.Now, pres[i])
 		}
+	}
+	if a.open[4].Clicked(gtx) {
+		a.OpenPlaces(gtx.Now)
+	}
+	if a.freeze.Update(gtx) {
+		a.places.Frozen = a.freeze.Value
 	}
 	if a.sheetSave.Clicked(gtx) {
 		a.sheet.Close(gtx.Now)
@@ -298,9 +337,9 @@ func (a *App) sectionLayout(gtx C) D {
 
 func (a *App) playground(gtx C, in layoutx.SafeArea) D {
 	th := a.th
-	names := []string{"Bottom sheet", "Card sheet", "Full page", "Dialog"}
-	hints := []string{"Sized to its content; drag it down", "Pushes the screen back, as iOS does", "Rises over the whole window", "Centred, for wide windows"}
-	icons := []icon.Icon{icon.Down, icon.Card, icon.Upload, icon.Devices}
+	names := []string{"Bottom sheet", "Card sheet", "Full page", "Dialog", "Sheet with detents"}
+	hints := []string{"Sized to its content; drag it down", "Pushes the screen back, as iOS does", "Rises over the whole window", "Centred, for wide windows", "Peek, half and full; can be frozen"}
+	icons := []icon.Icon{icon.Down, icon.Card, icon.Upload, icon.Devices, icon.Pin}
 	var rows []layout.Widget
 	for i := range names {
 		rows = append(rows, kit.NavRow(th, &a.open[i], icons[i], th.Palette.Accent, names[i], hints[i]).Layout)
