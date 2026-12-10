@@ -26,6 +26,9 @@ type SwitchStyle struct {
 	Knob          color.NRGBA
 	Disabled      bool
 	Description   string
+	// Key keeps the knob's motion: the widget.Bool when zero. Set it when
+	// the switch has none, drawn with Draw for a value kept elsewhere.
+	Key any
 
 	th *theme.Theme
 	b  *widget.Bool
@@ -57,7 +60,11 @@ func (s SwitchStyle) Draw(gtx C, on bool) D {
 	if on {
 		target = 1
 	}
-	p := th.Anim.Value(s.b).Animate(gtx, target, animation.Quick)
+	key := s.Key
+	if key == nil {
+		key = s.b
+	}
+	p := th.Anim.Value(key).Animate(gtx, target, animation.Quick)
 	track := draw.Mix(s.Track, s.On, p)
 	if s.Disabled {
 		track = draw.Fade(track, .4)
@@ -86,8 +93,10 @@ type ToggleRowStyle struct {
 	// Leading is an optional widget before the title (an icon).
 	Leading layout.Widget
 
-	th *theme.Theme
-	b  *widget.Bool
+	th    *theme.Theme
+	b     *widget.Bool
+	click *widget.Clickable
+	on    bool
 }
 
 // ToggleRow makes a settings row for b. title and hint are translated.
@@ -98,6 +107,18 @@ func ToggleRow(th *theme.Theme, b *widget.Bool, title, hint string) ToggleRowSty
 	}
 }
 
+// ToggleRowFor makes a settings row for a value kept elsewhere (a
+// setting, a server's state): it shows on, and click reports taps; flip
+// the value when click.Clicked. title and hint are translated.
+func ToggleRowFor(th *theme.Theme, click *widget.Clickable, on bool, title, hint string) ToggleRowStyle {
+	sw := Switch(th, nil)
+	sw.Key = click
+	return ToggleRowStyle{
+		Title: th.T(title), Hint: th.T(hint), Switch: sw,
+		Inset: layoutx.Symmetric(14, 16), th: th, click: click, on: on,
+	}
+}
+
 // Layout draws the row and handles its taps.
 func (t ToggleRowStyle) Layout(gtx C) D {
 	th := t.th
@@ -105,7 +126,11 @@ func (t ToggleRowStyle) Layout(gtx C) D {
 		gtx = gtx.Disabled()
 	}
 	t.Switch.Disabled = t.Disabled
-	return t.b.Layout(gtx, func(gtx C) D {
+	on, tap := t.on, func(gtx C, w layout.Widget) D { return t.click.Layout(gtx, w) }
+	if t.b != nil {
+		on, tap = t.b.Value, t.b.Layout
+	}
+	return tap(gtx, func(gtx C) D {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		return t.Inset.Layout(gtx, func(gtx C) D {
 			return layoutx.Row{Alignment: layout.Middle}.Layout(gtx,
@@ -116,7 +141,7 @@ func (t ToggleRowStyle) Layout(gtx C) D {
 					return titleHint(gtx, th, t.Title, t.Hint, t.Disabled)
 				}),
 				layout.Rigid(layoutx.HGap(12)),
-				layout.Rigid(func(gtx C) D { return t.Switch.Draw(gtx, t.b.Value) }),
+				layout.Rigid(func(gtx C) D { return t.Switch.Draw(gtx, on) }),
 			)
 		})
 	})

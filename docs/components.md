@@ -104,6 +104,19 @@ kit.Slider(th, &f)                                  // f: widget.Float, 0 to 1
 - `Segmented` sets the enum to the first key when it is empty.
 - `SwitchStyle.Draw(gtx, on)` and `CheckStyle.Draw(gtx, on)` draw the
   control without taking taps, for rows that handle the tap themselves.
+  A switch drawn for a value you keep elsewhere has no `widget.Bool` to
+  key its motion by. Set `Key` to something of yours (its row's
+  clickable).
+- For a value kept elsewhere (a setting, a server's state),
+  `kit.ToggleRowFor(th, &click, on, title, hint)` shows `on` and reports
+  taps through `click`. Flip the value yourself:
+
+  ```go
+  if s.notify.Clicked(gtx) {
+  	settings.Notify = !settings.Notify
+  }
+  kit.ToggleRowFor(th, &s.notify, settings.Notify, "Notifications", "").Layout(gtx)
+  ```
 - Lay chips out with `layoutx.Wrap{Gap: 8}.Layout(gtx, chips...)`.
 
 ## Identity

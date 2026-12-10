@@ -14,8 +14,10 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/i18n"
 	"ella.to/uiext/icon"
+	"ella.to/uiext/layoutx"
 	"ella.to/uiext/theme"
 )
 
@@ -99,6 +101,37 @@ func TestSwitchToggles(t *testing.T) {
 	g.frame(Switch(th, &b).Layout)
 	if !b.Value {
 		t.Error("tap did not switch on")
+	}
+}
+
+// A row for a value kept elsewhere reports taps and leaves the value to
+// its owner; two such switches move on their own.
+func TestToggleRowFor(t *testing.T) {
+	th := theme.New(theme.PaperLight())
+	var c, other widget.Clickable
+	on := false
+	g := &rig{now: time.Unix(10, 0)}
+	row := func(gtx layout.Context) layout.Dimensions {
+		if c.Clicked(gtx) {
+			on = !on
+		}
+		return layoutx.Column(gtx,
+			ToggleRowFor(th, &c, on, "Wi-Fi", "").Layout,
+			ToggleRowFor(th, &other, false, "Bluetooth", "").Layout)
+	}
+	g.frame(row)
+	g.tap(10, 10)
+	g.frame(row)
+	if !on {
+		t.Fatal("a tap on the row did not report")
+	}
+	g.now = g.now.Add(20 * time.Millisecond)
+	g.frame(row)
+	if th.Anim.Value(&c).Animate(layout.Context{Now: g.now}, 1, animation.Quick) == 0 {
+		t.Error("the switch did not start moving")
+	}
+	if v := th.Anim.Value(&other).Animate(layout.Context{Now: g.now}, 0, animation.Quick); v != 0 {
+		t.Errorf("the other switch moved to %v", v)
 	}
 }
 
