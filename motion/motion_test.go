@@ -93,7 +93,7 @@ func TestLayerFreeze(t *testing.T) {
 func TestStore(t *testing.T) {
 	var s Store
 	k := new(int)
-	if s.Value(k) != s.Value(k) {
+	if v := s.Value(k); v != s.Value(k) {
 		t.Error("same key, different values")
 	}
 	s.Forget(k)
