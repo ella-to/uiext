@@ -183,6 +183,7 @@ type Sheet struct {
 	snap    op.CallOp // the sheet as it last looked, while it closes
 	hasSnap bool
 	lastH   int // the panel's height last frame
+	turnH   int // the panel's height when the page turned
 	pres    Presentation
 	block   int
 }
@@ -244,7 +245,7 @@ func (s *Sheet) turn(now time.Time, k animation.Kind) {
 		t.Kind, t.Duration = animation.CrossFade, animation.Fade
 	}
 	if t.Out, t.HasOut = s.pages.Freeze(); t.HasOut {
-		s.pageT = t
+		s.pageT, s.turnH = t, s.lastH
 	}
 	s.list.Position = layout.Position{} // a page opens at its top
 	s.focusRow, s.shownRow = -1, -1
@@ -460,6 +461,10 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 		height = s.lastH // the rows are not laid out while it falls away
 	case pres == Bottom || pres == Dialog:
 		height = min(maxH, s.natural(gtx, width, header, inset, rows))
+		if s.pageT.Running(gtx.Now) && s.turnH > 0 {
+			// The panel grows or shrinks to the new page as it slides in.
+			height = int(animation.Lerp(float32(s.turnH), float32(height), s.pageT.P(gtx.Now)) + .5)
+		}
 	}
 	if live {
 		s.lastH = height
@@ -526,6 +531,8 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	default:
 		if turning {
 			cg = cg.Disabled()
+			// The pages may be shorter than the panel as it grows.
+			paint.FillShape(gtx.Ops, bg, clip.Rect{Max: size}.Op())
 		}
 		page := s.pages.Record(cg, func(gtx C) {
 			paint.FillShape(gtx.Ops, bg, clip.Rect{Max: size}.Op())
