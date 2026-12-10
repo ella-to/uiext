@@ -86,7 +86,7 @@ turn into a rail and then a sidebar, and switch to Persian in Settings.
 | [`gesturex`](gesturex) | Swipes with velocity, long press, hold, tap-to-focus fields, key helpers, tap-again confirmation |
 | [`effect`](effect) | Decrypt scramble, mosaic, arrival rise, loading skeletons |
 | [`qr`](qr) | QR codes: encode and draw, with rounded modules and a centre mark |
-| [`draw`](draw) | Colours, rounded shapes, gradients, strokes, arcs, layered shadows, scrims |
+| [`draw`](draw) | Colours, rounded shapes kept across frames, gradients, outlines, arcs, layered shadows, scrims |
 | [`fonts`](fonts) | Embeddable font families: Inter, Instrument Serif, JetBrains Mono, Noto Emoji, Vazirmatn |
 
 ## Documentation
@@ -99,6 +99,7 @@ turn into a rail and then a sidebar, and switch to Persian in Settings.
 - [Layout](docs/layout.md): `layoutx`, size classes, the keyboard
 - [Icons](docs/icons.md)
 - [Animation, gestures and effects](docs/animation.md)
+- [Drawing fast](docs/performance.md): what makes a frame slow in Gio, and how uiext avoids it
 
 Every package has Go documentation (`go doc ella.to/uiext/kit`).
 
