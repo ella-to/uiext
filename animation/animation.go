@@ -1,7 +1,17 @@
-// Package animation is what an interface does between two states: easing
-// curves, tweens that glide a value toward a target, press feedback for
-// clickables, and small transforms (squeeze, rise, fade, scale) that make
-// widgets feel like things in the hand rather than a series of pictures.
+// Package animation is what an interface does between two states.
+//
+//   - Curves (EaseOut, EaseInOut, Overshoot…) and durations close to the
+//     phones' own.
+//   - Value and Glide move a number, a colour or a point toward a target;
+//     Spring does it with physics, keeping a fling's velocity.
+//   - Tween is a one-shot transition; Animation adds a delay, repeats
+//     (or Forever) and reversing; Keyframes pass through values; Stagger
+//     delays the items of a group.
+//   - Pressed, Squeeze, Rise, Grow, Slide, Scale, Opacity, Shake and
+//     Breathe are the small transforms that make widgets feel like
+//     things in the hand.
+//   - Layer and Transition animate between screens (push, pop, fade,
+//     rise, fall, zoom); Switcher between views in place.
 //
 // Everything is driven by the frame clock (gtx.Now): a running animation
 // asks for the next frame itself, and Reduced turns every animation into
@@ -70,8 +80,9 @@ func EaseIn(t float32) float32 {
 	return t * t * t
 }
 
-// Spring overshoots a little and settles, like a lightly damped spring.
-func Spring(t float32) float32 {
+// Overshoot passes the end a little and settles back, as a lightly damped
+// spring does (for a timed tween; see Spring for physics).
+func Overshoot(t float32) float32 {
 	t = clamp01(t)
 	if t == 1 {
 		return 1

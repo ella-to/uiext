@@ -21,7 +21,7 @@ animation.Rise(gtx, p, 10, screen)
 - **Durations:** `Quick` (180 ms), `Press`, `Fade`, `Sheet`, `Push`
   (360 ms), close to the phones' own.
 - **Curves:** `EaseOut` (the default), `EaseOutQuint` (sheets), `EaseIn`,
-  `EaseInOut`, `Spring`, `Linear`. Set `Value.Curve` or `Tween.Curve`.
+  `EaseInOut`, `Overshoot`, `Linear`. Set `Value.Curve` or `Tween.Curve`.
 - **Transforms:** `Squeeze` (pressed), `Scale`, `Opacity`, `Rise` (fade in
   while rising), `Grow` (fade in while growing), `Slide`, and `Breathe`
   (a slow pulse, for a recording dot).
@@ -33,6 +33,78 @@ animation.Rise(gtx, p, 10, screen)
 - **Reduced motion:** `animation.SetReduced(true)` makes every change instant
   and stops all extra frames, for the system's accessibility setting, for
   screenshots and for tests.
+
+### Springs
+
+A `Spring` moves toward its target like a mass on a damped spring. It
+keeps its velocity when the target changes mid-flight, and it can start
+from a finger's fling, so things let go after a drag settle naturally:
+
+```go
+var x animation.Spring // the zero Spring is SpringDefault: quick, barely overshooting
+pos := x.Animate(gtx, target)
+
+// a drag let go:
+x.Fling(velocity) // units a second, from gesturex.Swipe.Speed
+```
+
+`SpringBouncy` overshoots and rings, and `SpringGentle` settles slowly.
+Set `Stiffness`, `Damping` and `Mass` for your own.
+
+### Timed animations
+
+`Animation` is a timed animation with the usual controls:
+
+```go
+pulse := animation.Animation{Duration: time.Second, Curve: animation.EaseInOut,
+	Repeat: animation.Forever, Reverse: true}
+pulse.Start(gtx.Now)
+s := animation.Lerp(1, 1.08, pulse.Value(gtx)) // each frame
+
+intro := animation.Animation{Duration: animation.Fade, Delay: animation.Stagger(i, 40*time.Millisecond)}
+```
+
+`Repeat` is the number of runs after the first, `Reverse` runs every
+other run backward, `Delay` waits before the first run, and `Finished`
+reports, once, that it ended. `Keyframes` pass a value through points of
+a run, each with its own curve:
+
+```go
+bounce := animation.Keyframes{{At: 0, Value: 0}, {At: .6, Value: 1.1, Curve: animation.EaseOut}, {At: 1, Value: 1}}
+scale := bounce.At(intro.Value(gtx))
+```
+
+### Colours, points, anything
+
+`Glide[T]` is `Value` for any type you can interpolate:
+
+```go
+var bg = animation.Glide[color.NRGBA]{Lerp: animation.LerpColor}
+fill := bg.Animate(gtx, target, animation.Quick) // cross-fades the colour when target changes
+```
+
+`LerpColor` and `LerpPoint` come ready, and a `Lerp` of your own handles
+rectangles, insets or anything else.
+
+### Switching views in place
+
+`Switcher` animates between views when a key changes: the steps of a
+form, a loaded view replacing a spinner, a tab's content. The old view
+leaves as a snapshot while the new one is drawn live:
+
+```go
+var steps animation.Switcher
+steps.Kind = animation.SlideForward // SlideBack going back; FadeThrough, RiseThrough, ScaleThrough
+steps.Layout(gtx, step, func(gtx C) D { return stepView(gtx, step) })
+```
+
+Slides follow the reading direction.
+
+### Shake
+
+`Shake(gtx, t, amplitude, w)` shakes w sideways as t runs from 0 to 1,
+the way a field refuses a wrong password. Drive it with an `Animation` of
+about 450 ms started on the error.
 
 ### Screen transitions
 
