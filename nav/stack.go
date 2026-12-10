@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gioui.org/gesture"
+	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -216,6 +217,9 @@ func (s *Stack) edge(gtx C) {
 		return
 	}
 	defer clip.Rect(r).Push(gtx.Ops).Pop()
+	// Taps pass through to the page (a Back button at the edge); only a
+	// drag becomes a swipe.
+	defer pointer.PassOp{}.Push(gtx.Ops).Pop()
 	s.swipe.Add(gtx.Ops)
 }
 

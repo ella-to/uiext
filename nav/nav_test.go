@@ -12,6 +12,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
+	"gioui.org/widget"
 
 	"ella.to/uiext/icon"
 	"ella.to/uiext/theme"
@@ -120,5 +121,35 @@ func TestTabs(t *testing.T) {
 	})
 	if !changed || tabs.Selected != 1 {
 		t.Errorf("tap on the second tab: changed=%v selected=%d", changed, tabs.Selected)
+	}
+}
+
+// A tap in the swipe's edge strip still reaches the page: a Back button
+// sits there.
+func TestEdgeTapReachesPage(t *testing.T) {
+	var s Stack
+	var back widget.Clickable
+	s.SwipeBack = true
+	g := &rig{now: time.Unix(10, 0)}
+	var a int
+	s.Reset(page(&a))
+	s.Push(PageFunc(func(gtx layout.Context) layout.Dimensions {
+		return back.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Max} })
+	}))
+	draw := func(gtx layout.Context) { s.Layout(gtx) }
+	g.frame(draw)
+	g.now = g.now.Add(time.Second)
+	g.frame(draw)
+	g.r.Queue(
+		pointer.Event{Kind: pointer.Press, Source: pointer.Touch, Position: f32.Pt(5, 400)},
+		pointer.Event{Kind: pointer.Release, Source: pointer.Touch, Position: f32.Pt(5, 400)},
+	)
+	clicked := false
+	g.frame(func(gtx layout.Context) {
+		clicked = back.Clicked(gtx)
+		s.Layout(gtx)
+	})
+	if !clicked {
+		t.Error("a tap on the edge did not reach the page")
 	}
 }
