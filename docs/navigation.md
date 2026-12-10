@@ -143,6 +143,41 @@ if saved { s.Close(gtx.Now) }
 - Closing animates from wherever the sheet is, including a drag that was
   let go halfway.
 
+### Detents, frozen and modeless sheets
+
+![A modeless sheet resting at half height](images/app-detents.png)
+
+A bottom sheet can rest at several heights, as maps and music players do:
+
+```go
+s.Presentation = sheet.Bottom
+s.Detents = sheet.PeekHalfFull      // or []sheet.Detent{0.3, sheet.DetentFit, 1}
+s.InitialDetent = 1                 // opens at half
+s.Modeless = true                   // no scrim: the screen around it stays usable
+s.Open(gtx.Now)
+
+s.SetDetent(2)                      // spring to full
+i := s.Detent()                     // where it rests
+s.Freeze()                          // hold it where it is
+s.Unfreeze()
+```
+
+- **Detents** are shares of the height sheets may take (`0.5` is half,
+  `1` is as tall as sheets go), or `DetentFit` for the content's own
+  height, lowest first. The top of the sheet drags it. A slow release
+  settles on the nearest detent, and a flick moves one detent its way.
+  The settling is a spring that carries the finger's speed. Pulled below
+  half the lowest detent, or flicked down from it, the sheet closes,
+  unless it is `Persistent`. Its rows scroll within whatever height it
+  has.
+- **Frozen** (`Freeze`, `Unfreeze`, or the `Frozen` field) holds any sheet
+  where it is: it cannot be dragged, and the scrim, the close button and
+  Back do not close it. Its content stays usable, for a form while it
+  saves or a step that must be finished. The grab handle and the close
+  button hide while it is frozen.
+- **Modeless** sheets draw no scrim and let taps and scrolls outside them
+  reach the screen.
+
 ## Toasts
 
 ```go

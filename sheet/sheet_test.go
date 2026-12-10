@@ -38,9 +38,12 @@ func (g *rig) frame() {
 	g.r.Frame(gtx.Ops)
 }
 
+// wait draws frames at 60 a second for d, as an animating app does.
 func (g *rig) wait(d time.Duration) {
-	g.now = g.now.Add(d)
-	g.frame()
+	for end := g.now.Add(d); g.now.Before(end); {
+		g.now = g.now.Add(16 * time.Millisecond)
+		g.frame()
+	}
 }
 
 func (g *rig) send(kind pointer.Kind, x, y float32) {
@@ -109,5 +112,73 @@ func TestPersistent(t *testing.T) {
 	g.wait(time.Second)
 	if g.s.Visible() {
 		t.Error("Close did not close a persistent sheet")
+	}
+}
+
+func newDetentRig(detents []Detent) *rig {
+	g := &rig{now: time.Unix(100, 0), th: theme.New(theme.AuroraDark()), s: &Sheet{Presentation: Bottom, Title: "T", Detents: detents, Modeless: true}}
+	g.s.Open(g.now)
+	g.frame()
+	g.wait(time.Second)
+	return g
+}
+
+// drag drags the grip from y by dy over n frames, then lets go.
+func (g *rig) drag(y, dy float32, n int, frame time.Duration) {
+	g.send(pointer.Press, 200, y)
+	for i := 1; i <= n; i++ {
+		g.now = g.now.Add(frame)
+		g.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Touch, Position: f32.Pt(200, y+dy*float32(i)/float32(n))})
+		g.frame()
+	}
+	g.send(pointer.Release, 200, y+dy)
+	g.wait(2 * time.Second)
+}
+
+func TestDetentsSnap(t *testing.T) {
+	g := newDetentRig(HalfFull) // the window is 800 high: sheets at most 736
+	if g.s.Detent() != 0 {
+		t.Fatal("opens at the initial detent")
+	}
+	top := float32(800 - 368) // half of 736
+	g.drag(top+10, -300, 10, 40*time.Millisecond)
+	if g.s.Detent() != 1 {
+		t.Fatalf("dragged up toward full: detent %d", g.s.Detent())
+	}
+	h := g.s.det.spring.Value()
+	if h < 730 || h > 740 {
+		t.Errorf("settled at %v, want the full height 736", h)
+	}
+	// A quick flick down from full goes past half but not out: it rests at half.
+	g.drag(800-736+10, 150, 3, 16*time.Millisecond)
+	if g.s.Detent() != 0 || !g.s.IsOpen() {
+		t.Errorf("flick down from full: detent %d, open %v", g.s.Detent(), g.s.IsOpen())
+	}
+	// Pulled well below the lowest, it closes.
+	g.drag(top+10, 330, 10, 40*time.Millisecond)
+	if g.s.IsOpen() || !g.s.Closed() {
+		t.Error("pulled below the lowest detent, the sheet did not close")
+	}
+}
+
+func TestFrozen(t *testing.T) {
+	g := newDetentRig(HalfFull)
+	g.s.Modeless = false
+	g.s.Freeze()
+	top := float32(800 - 368)
+	g.drag(top+10, -300, 10, 40*time.Millisecond)
+	if g.s.Detent() != 0 {
+		t.Error("a frozen sheet moved")
+	}
+	g.send(pointer.Press, 200, 50)
+	g.send(pointer.Release, 200, 50)
+	if !g.s.IsOpen() {
+		t.Error("a frozen sheet closed on a scrim tap")
+	}
+	g.s.Unfreeze()
+	g.wait(100 * time.Millisecond) // the grip comes back with the next frame
+	g.drag(top+10, -300, 10, 40*time.Millisecond)
+	if g.s.Detent() != 1 {
+		t.Error("unfrozen, the sheet did not move")
 	}
 }

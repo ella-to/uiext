@@ -77,7 +77,7 @@ turn into a rail and then a sidebar, and switch to Persian in Settings.
 | [`theme`](theme) | `Theme`, `Look` (`Palette`, `Typography`, `Shape`, `Feel`), the Aurora and Paper looks, light/dark/system appearance |
 | [`kit`](kit) | The components: buttons, icon buttons, links, fields, text areas, switches, toggle rows, checks, radios, segmented controls, chips, sliders, cards, groups, sections, list rows, avatars, counts, tags, tiles, spinners, meters, rings, level bars, banners, empty states, action tiles, chat bubbles, quotes, composers |
 | [`nav`](nav) | Navigation stack with push/pop and swipe back, top bars, a large title that collapses into a frosted bar, tab bar, rail, sidebar, an adaptive `Scaffold`, split panes |
-| [`sheet`](sheet) | Modal sheets: bottom sheets, iOS card sheets, full pages, dialogs; drag to dismiss |
+| [`sheet`](sheet) | Sheets: bottom sheets with detents (peek, half, full) that can be frozen in place or left modeless, iOS card sheets, full pages, dialogs; drag to dismiss |
 | [`toast`](toast) | Transient messages with kinds and an action |
 | [`icon`](icon) | 87 vector icons drawn from SVG markup, your own SVG icons, Material (IconVG) icons, platform symbols (SF Symbols) |
 | [`i18n`](i18n) | Languages from JSON catalogues, plurals, digits, dates, text direction |

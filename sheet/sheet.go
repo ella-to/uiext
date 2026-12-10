@@ -1,5 +1,6 @@
-// Package sheet draws modal sheets over a screen: a bottom sheet that
-// sizes itself to its content and is dragged down to dismiss, an iOS-style
+// Package sheet draws sheets over a screen: a bottom sheet that sizes
+// itself to its content and is dragged down to dismiss, or rests at
+// detents (peek, half, full) between which it is dragged, an iOS-style
 // card that pushes the screen behind it back into a card of its own, a
 // full-screen page that rises, and a centred dialog for wide windows.
 //
@@ -15,6 +16,9 @@
 //
 // Rows scroll when they do not fit. A row holding a text field can report
 // it with NoteFocus, so the sheet keeps it above the soft keyboard.
+//
+// Freeze holds a sheet where it is (no drags, nothing the user does closes
+// it); Modeless sheets leave the screen around them usable.
 package sheet
 
 import (
@@ -89,9 +93,24 @@ type Sheet struct {
 	// Pinned stays between the header and the rows, which scroll under
 	// it (tabs, a search field).
 	Pinned layout.Widget
-	// Persistent sheets ignore the scrim, drags and Back: they close only
-	// with Close.
+	// Persistent sheets ignore the scrim, drags down to dismiss and Back:
+	// they close only with Close (a sheet with Detents still moves between
+	// them).
 	Persistent bool
+	// Frozen holds the sheet where it is: no drags, and nothing the user
+	// does closes it; its content stays usable (see Freeze).
+	Frozen bool
+	// Modeless sheets draw no scrim and let the screen around them take
+	// taps and scrolls, as a map's sheet does; they ignore taps outside.
+	Modeless bool
+	// Detents are the heights a Bottom sheet rests at, lowest first (see
+	// Detent, PeekHalfFull). The sheet is dragged between them by its top
+	// and settles on a spring; pulled well below the lowest it closes,
+	// unless Persistent. Empty: the content's height, dragged down to
+	// dismiss.
+	Detents []Detent
+	// InitialDetent is the detent the sheet opens at.
+	InitialDetent int
 	// NoClose hides the header's close button.
 	NoClose bool
 	// MaxWidth is a dialog's width (and a bottom sheet's on wide
@@ -120,6 +139,8 @@ type Sheet struct {
 	shownRow int
 	visCache float32
 	visAt    time.Time
+	detent   int
+	det      detents
 }
 
 // Open shows the sheet, animating it in from now.
@@ -133,6 +154,8 @@ func (s *Sheet) Open(now time.Time) {
 	s.swipe.Threshold = 0.25
 	s.list.Position = layout.Position{}
 	s.focusRow, s.shownRow = -1, -1
+	s.detent = max(0, min(s.InitialDetent, len(s.Detents)-1))
+	s.det = detents{}
 	s.in.Start(now, animation.Sheet)
 	s.in.Curve = animation.EaseOutQuint
 }
@@ -244,12 +267,13 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	}
 	live := !s.closing
 	pres := s.presentation(gtx)
-	if live && !s.Persistent {
+	dismissable := !s.Persistent && !s.Frozen
+	if live && dismissable {
 		if s.close.Clicked(gtx) || gesturex.Back(gtx) {
 			s.closed = true
 			s.Close(gtx.Now)
 		}
-		for {
+		for !s.Modeless {
 			ev, ok := gtx.Event(pointer.Filter{Target: &s.scrim, Kinds: pointer.Press})
 			if !ok {
 				break
@@ -274,12 +298,14 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	if d := s.swipe.Offset; d > 0 {
 		scrimA = vis * (1 - s.swipe.Fraction(float32(full.Y)))
 	}
-	if pres != Card {
-		draw.Scrim(gtx, full, th.Palette.Scrim, scrimA)
+	if !s.Modeless {
+		if pres != Card {
+			draw.Scrim(gtx, full, th.Palette.Scrim, scrimA)
+		}
+		area := clip.Rect{Max: full}.Push(gtx.Ops)
+		event.Op(gtx.Ops, &s.scrim)
+		area.Pop()
 	}
-	area := clip.Rect{Max: full}.Push(gtx.Ops)
-	event.Op(gtx.Ops, &s.scrim)
-	area.Pop()
 
 	// The panel's size and place.
 	width := full.X
@@ -310,14 +336,19 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	}
 	header := s.header(th, pres, safe)
 	height := maxH
-	if pres == Bottom || pres == Dialog {
+	withDetents := pres == Bottom && len(s.Detents) > 0
+	switch {
+	case withDetents:
+		hs := s.heights(maxH, func() int { return s.natural(gtx, width, header, inset, rows) })
+		height = int(s.updateDetents(gtx, hs, maxH, live))
+	case pres == Bottom || pres == Dialog:
 		height = min(maxH, s.natural(gtx, width, header, inset, rows))
 	}
-	size := image.Pt(width, height)
+	size := image.Pt(width, max(height, 1))
 	x := (full.X - width) / 2
 	y := full.Y - height
 
-	if live && (pres == Bottom || pres == Card) && !s.Persistent {
+	if !withDetents && live && (pres == Bottom || pres == Card) && dismissable {
 		if s.swipe.Update(gtx, float32(height)) {
 			s.closed = true
 			s.closeFrom(gtx.Now, max(0.02, 1-s.swipe.Done))
@@ -367,7 +398,11 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	clipPanel := draw.RRect(draw.Rect(size), cs).Push(gtx.Ops)
 	s.content(cg, header, inset, rows)
 	clipPanel.Pop()
-	if live && (pres == Bottom || pres == Card) && !s.Persistent {
+	if withDetents && live && !s.Frozen {
+		s.det.top = float32(y)
+		s.detentGrip(gtx, image.Rect(0, 0, width, gtx.Dp(72)))
+	}
+	if !withDetents && live && (pres == Bottom || pres == Card) && dismissable {
 		// The grip: the top of the panel drags it; taps pass through to
 		// the header's buttons.
 		grip := clip.Rect{Max: image.Pt(width, gtx.Dp(72))}.Push(gtx.Ops)
@@ -444,7 +479,7 @@ func (s *Sheet) header(th *theme.Theme, pres Presentation, safe layoutx.SafeArea
 		if pres == Full {
 			kids = append(kids, layoutx.VGap(safe.Top))
 		}
-		if (pres == Bottom || pres == Card) && !s.Persistent {
+		if (pres == Bottom || pres == Card) && !s.Frozen && (!s.Persistent || len(s.Detents) > 0) {
 			kids = append(kids, func(gtx C) D { return Grabber(gtx, th) })
 		} else {
 			kids = append(kids, layoutx.VGap(10))
@@ -464,7 +499,7 @@ func (s *Sheet) leadingHeader(gtx C, th *theme.Theme) D {
 	return layoutx.Inset{Top: 4, Bottom: 10, Start: 20, End: 12}.Layout(gtx, func(gtx C) D {
 		return layoutx.Row{Alignment: layout.Middle}.Layout(gtx,
 			layout.Flexed(1, th.Text(th.Type.Title, s.Title).One().Layout),
-			layout.Rigid(layoutx.If(!s.NoClose && !s.Persistent, func(gtx C) D {
+			layout.Rigid(layoutx.If(!s.NoClose && !s.Persistent && !s.Frozen, func(gtx C) D {
 				b := kit.KindIconButton(th, &s.close, kit.Secondary, icon.Close)
 				b.Size, b.Round, b.IconSize = 36, true, 18
 				b.Foreground = th.Palette.Muted
@@ -483,7 +518,7 @@ func (s *Sheet) centeredHeader(gtx C, th *theme.Theme) D {
 				return layout.Center.Layout(gtx, th.Text(th.Type.Headline, s.Title).One().Layout)
 			}),
 			layout.Rigid(func(gtx C) D {
-				if s.NoClose || s.Persistent {
+				if s.NoClose || s.Persistent || s.Frozen {
 					return layout.Spacer{Width: d, Height: d}.Layout(gtx)
 				}
 				b := kit.KindIconButton(th, &s.close, kit.Secondary, icon.Close)
