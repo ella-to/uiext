@@ -67,7 +67,7 @@ func (a AvatarStyle) Layout(gtx C) D {
 	}
 	if a.Image != nil {
 		func() {
-			defer draw.RRect(r, draw.Uniform(rad)).Push(gtx.Ops).Pop()
+			defer draw.PushRRect(gtx, r, draw.Uniform(rad)).Pop()
 			// Fill the circle, cropping the photo's longer side.
 			if sz := a.Image.Size(); sz.X > 0 && sz.Y > 0 {
 				sc := float32(s) / float32(min(sz.X, sz.Y))

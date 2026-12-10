@@ -250,7 +250,7 @@ func (s *Sheet) Behind(gtx C, safe layoutx.SafeArea, w layout.Widget) D {
 	origin := f32.Pt(float32(size.X)/2, float32(gtx.Dp(safe.Top)))
 	defer op.Affine(f32.Affine2D{}.Scale(origin, f32.Pt(sc, sc)).Offset(f32.Pt(0, float32(gtx.Dp(6))*v))).Push(gtx.Ops).Pop()
 	r := int(float32(gtx.Dp(12)) * v * 1.4)
-	defer clip.UniformRRect(image.Rectangle{Max: size}, r).Push(gtx.Ops).Pop()
+	defer draw.PushRRect(gtx, image.Rectangle{Max: size}, draw.Uniform(r)).Pop()
 	d := w(gtx.Disabled())
 	draw.Scrim(gtx, size, color.NRGBA{}, 0.18*v)
 	return d
@@ -402,7 +402,7 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	}
 	cg := gtx
 	cg.Constraints = layout.Exact(size)
-	clipPanel := draw.RRect(draw.Rect(size), cs).Push(gtx.Ops)
+	clipPanel := draw.PushRRect(gtx, draw.Rect(size), cs)
 	s.content(cg, header, inset, rows)
 	clipPanel.Pop()
 	if withDetents && live && !s.Frozen {

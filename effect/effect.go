@@ -179,8 +179,7 @@ func (s Skeleton) Layout(gtx layout.Context, width, height unit.Dp) layout.Dimen
 		w = gtx.Constraints.Max.X
 	}
 	sz := image.Pt(w, gtx.Dp(height))
-	rr := draw.RRect(draw.Rect(sz), draw.Uniform(gtx.Dp(s.Radius)))
-	paint.FillShape(gtx.Ops, s.Color, rr.Op(gtx.Ops))
+	draw.Fill(gtx, draw.Rect(sz), gtx.Dp(s.Radius), s.Color)
 	if animation.Reduced() {
 		return layout.Dimensions{Size: sz}
 	}
@@ -194,7 +193,7 @@ func (s Skeleton) Layout(gtx layout.Context, width, height unit.Dp) layout.Dimen
 	t := float32(gtx.Now.UnixMilli()%period.Milliseconds()) / float32(period.Milliseconds())
 	x := -span/2 + span*t
 	band := float32(gtx.Dp(120))
-	defer rr.Push(gtx.Ops).Pop()
+	defer draw.PushRRect(gtx, draw.Rect(sz), draw.Uniform(gtx.Dp(s.Radius))).Pop()
 	clear := s.Sheen
 	clear.A = 0
 	g := paint.LinearGradientOp{Stop1: f32.Pt(x-band, 0), Color1: clear, Stop2: f32.Pt(x, 0), Color2: s.Sheen}

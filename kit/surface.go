@@ -156,7 +156,7 @@ func (g GroupStyle) Layout(gtx C, rows ...layout.Widget) D {
 			return layout.Flex{Axis: layout.Vertical}.Layout(gtx, kids...)
 		})
 		r := gtx.Dp(g.Card.Radius)
-		defer draw.RRect(image.Rectangle{Max: d.Size}, draw.Uniform(r)).Push(gtx.Ops).Pop()
+		defer draw.PushRRect(gtx, image.Rectangle{Max: d.Size}, draw.Uniform(r)).Pop()
 		call.Add(gtx.Ops)
 		return d
 	})
