@@ -77,6 +77,11 @@ func (t *Tween) Stop() { t.at = time.Time{} }
 // Running reports whether the tween has started and not finished.
 func (t *Tween) Running() bool { return !t.at.IsZero() }
 
+// RunningAt reports whether the tween runs at now.
+func (t *Tween) RunningAt(now time.Time) bool {
+	return !t.at.IsZero() && !Reduced() && now.Before(t.at.Add(t.dur))
+}
+
 // Progress is the tween's eased progress, 0 to 1 (1 once done or never
 // started). While it runs it asks for the next frame.
 func (t *Tween) Progress(gtx layout.Context) float32 {

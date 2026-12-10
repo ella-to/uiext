@@ -224,6 +224,30 @@ func TestDragQuarter(t *testing.T) {
 	}
 }
 
+// A sheet animates while it rises, turns a page and falls, and rests
+// in between.
+func TestSheetAnimating(t *testing.T) {
+	g := &rig{now: time.Unix(100, 0), th: theme.New(theme.AuroraDark()), s: &Sheet{Presentation: Bottom}}
+	g.s.Open(g.now)
+	g.frame()
+	if !g.s.Animating(g.now.Add(100 * time.Millisecond)) {
+		t.Error("not animating while it rises")
+	}
+	g.wait(time.Second)
+	if g.s.Animating(g.now) {
+		t.Error("animating at rest")
+	}
+	g.s.Push(g.now)
+	if !g.s.Animating(g.now.Add(100 * time.Millisecond)) {
+		t.Error("not animating while a page turns")
+	}
+	g.wait(time.Second)
+	g.s.Close(g.now)
+	if !g.s.Animating(g.now.Add(100*time.Millisecond)) || g.s.Animating(g.now.Add(time.Second)) {
+		t.Error("closing should animate for its time")
+	}
+}
+
 // A nested page goes back rather than closing: a tap outside and the
 // close button report WentBack and leave the sheet open.
 func TestNestedGoesBack(t *testing.T) {
