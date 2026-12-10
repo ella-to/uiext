@@ -2,7 +2,10 @@ module ella.to/uiext
 
 go 1.27.4
 
-require gioui.org v0.10.3
+require (
+	gioui.org v0.10.3
+	github.com/makiuchi-d/gozxing v0.1.1
+)
 
 require (
 	gioui.org/shader v1.0.9 // indirect
@@ -11,4 +14,5 @@ require (
 	golang.org/x/image v0.26.0 // indirect
 	golang.org/x/sys v0.39.0 // indirect
 	golang.org/x/text v0.32.0 // indirect
+	golang.org/x/xerrors v0.0.0-20200804184101-5ec99f83aff1 // indirect
 )
