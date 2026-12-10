@@ -32,10 +32,11 @@ type Item struct {
 // Tabs is the state of an app's top-level destinations, shared by the tab
 // bar, the rail and the sidebar so the choice survives a resize.
 type Tabs struct {
-	Items    []Item
-	Selected int
-	clicks   []widget.Clickable
-	changed  bool
+	Items      []Item
+	Selected   int
+	clicks     []widget.Clickable
+	changed    bool
+	reselected bool
 	// Action is an optional primary action drawn with the destinations (a
 	// tab bar's centre button, a rail's or sidebar's button).
 	Action *widget.Clickable
@@ -50,11 +51,24 @@ func (t *Tabs) Update(gtx C) bool {
 	changed := t.changed
 	t.changed = false
 	for i := range t.clicks {
-		if t.clicks[i].Clicked(gtx) && t.Selected != i {
+		if !t.clicks[i].Clicked(gtx) {
+			continue
+		}
+		if t.Selected != i {
 			t.Selected, changed = i, true
+		} else {
+			t.reselected = true
 		}
 	}
 	return changed
+}
+
+// Reselected reports, once, that the selected destination was tapped
+// again: phones go back to its top (and to its first screen).
+func (t *Tabs) Reselected() bool {
+	r := t.reselected
+	t.reselected = false
+	return r
 }
 
 // Select picks item i.

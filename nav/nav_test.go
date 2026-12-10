@@ -119,8 +119,20 @@ func TestTabs(t *testing.T) {
 		changed = tabs.Update(gtx)
 		TabBar(th, tabs).Layout(gtx)
 	})
-	if !changed || tabs.Selected != 1 {
+	if !changed || tabs.Selected != 1 || tabs.Reselected() {
 		t.Errorf("tap on the second tab: changed=%v selected=%d", changed, tabs.Selected)
+	}
+	// Tapped again: no change, but reselected.
+	g.r.Queue(
+		pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(300, 780)},
+		pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(300, 780)},
+	)
+	g.frame(func(gtx layout.Context) {
+		changed = tabs.Update(gtx)
+		TabBar(th, tabs).Layout(gtx)
+	})
+	if changed || !tabs.Reselected() || tabs.Reselected() {
+		t.Error("a second tap on the tab should be reported once as reselected")
 	}
 }
 

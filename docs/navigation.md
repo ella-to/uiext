@@ -21,6 +21,7 @@ sc := nav.Scaffold{Tabs: tabs, ActionIcon: icon.Plus, Brand: logo.Layout}
 
 // each frame:
 if tabs.Update(gtx) { ... } // the selection changed
+if tabs.Reselected() { ... } // the selected tab tapped again: back to its top
 sc.Layout(gtx, th, safe, func(gtx C, in layoutx.SafeArea) D {
 	// in: the safe area left for content, the tab bar included on phones
 	return screens[tabs.Selected](gtx, in)
