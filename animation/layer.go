@@ -11,6 +11,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
+
+	"ella.to/uiext/draw"
 )
 
 // Layer records part of the screen into buffers of its own every frame
@@ -169,7 +171,7 @@ func (t *Transition) Layout(gtx layout.Context, in op.CallOp) {
 		s := 0.96 + 0.04*v
 		c := f32.Pt(float32(size.X)/2, float32(size.Y)/2)
 		defer op.Affine(f32.Affine2D{}.Scale(c, f32.Pt(s, s))).Push(gtx.Ops).Pop()
-		defer paint.PushOpacity(gtx.Ops, v).Pop()
+		defer draw.Opacity(gtx, v).Pop()
 		call.Add(gtx.Ops)
 	case PushIn, PopOut:
 		under, over, v := t.Out, in, p // push: the new screen slides in over the old

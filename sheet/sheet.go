@@ -369,7 +369,7 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 		sc := 0.94 + 0.06*vis
 		c := f32.Pt(float32(x)+float32(width)/2, float32(y)+float32(height)/2)
 		defer op.Affine(f32.Affine2D{}.Scale(c, f32.Pt(sc, sc))).Push(gtx.Ops).Pop()
-		defer paint.PushOpacity(gtx.Ops, max(vis, 0)).Pop()
+		defer draw.Opacity(gtx, vis).Pop()
 	}
 	defer op.Offset(image.Pt(x, y)).Push(gtx.Ops).Pop()
 

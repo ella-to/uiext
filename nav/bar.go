@@ -216,7 +216,7 @@ func (lt *LargeTitle) TitleWidget(th *theme.Theme, scrolled int) layout.Widget {
 			}
 			tr := f32.Affine2D{}.Scale(f32.Pt(x, float32(d.Size.Y)), f32.Pt(scale, scale))
 			defer op.Affine(tr).Push(gtx.Ops).Pop()
-			defer paint.PushOpacity(gtx.Ops, 1-t).Pop()
+			defer draw.Opacity(gtx, 1-t).Pop()
 			call.Add(gtx.Ops)
 			return d
 		})
@@ -249,7 +249,7 @@ func (lt *LargeTitle) Bar(gtx C, th *theme.Theme, scrolled int) D {
 		cg := gtx
 		cg.Constraints = layout.Exact(image.Pt(max(0, w-2*gtx.Dp(96)), gtx.Dp(h)))
 		off := op.Offset(image.Pt(gtx.Dp(96), top+int((1-tp)*float32(gtx.Dp(10))))).Push(gtx.Ops)
-		o := paint.PushOpacity(gtx.Ops, tp)
+		o := draw.Opacity(gtx, tp)
 		layout.Center.Layout(cg, th.Text(th.Type.Headline, lt.Title).One().Center().Layout)
 		o.Pop()
 		off.Pop()

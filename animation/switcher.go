@@ -9,8 +9,9 @@ import (
 	"gioui.org/io/system"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
+
+	"ella.to/uiext/draw"
 )
 
 // Switcher animates between views in place: when the key it is given
@@ -88,7 +89,7 @@ func (s *Switcher) Layout(gtx layout.Context, key any, w layout.Widget) layout.D
 			ctr := f32.Pt(float32(d.Size.X)/2, float32(d.Size.Y)/2)
 			defer op.Affine(f32.Affine2D{}.Scale(ctr, f32.Pt(scale, scale))).Push(gtx.Ops).Pop()
 		}
-		defer paint.PushOpacity(gtx.Ops, max(0, min(1, opacity))).Pop()
+		defer draw.Opacity(gtx, opacity).Pop()
 		call.Add(gtx.Ops)
 	}
 	switch s.kind {

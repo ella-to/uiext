@@ -12,6 +12,9 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"gioui.org/layout"
+	"gioui.org/op/paint"
 )
 
 // RGB makes an opaque colour from 0xRRGGBB.
@@ -98,3 +101,28 @@ func OnColor(bg, dark, light color.NRGBA) color.NRGBA {
 }
 
 func clamp01(v float32) float32 { return max(0, min(1, v)) }
+
+// OpacityStack is an opacity pushed by Opacity; Pop it.
+type OpacityStack struct {
+	s  paint.OpacityStack
+	on bool
+}
+
+// Opacity draws what follows at opacity o (0 to 1) until Pop, as
+// paint.PushOpacity does, but adds nothing when o is 1. Gio draws an
+// opacity layer into a texture of its own and blends it back, even fully
+// opaque: over a screen or a sheet at rest that is a second drawing of it
+// every frame.
+func Opacity(gtx layout.Context, o float32) OpacityStack {
+	if o >= 1 {
+		return OpacityStack{}
+	}
+	return OpacityStack{s: paint.PushOpacity(gtx.Ops, max(0, o)), on: true}
+}
+
+// Pop ends the opacity.
+func (s OpacityStack) Pop() {
+	if s.on {
+		s.s.Pop()
+	}
+}

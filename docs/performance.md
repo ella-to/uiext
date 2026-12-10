@@ -51,12 +51,11 @@ outlines instead. They look the same and cost a fill.
 `paint.PushOpacity` draws everything inside it into a texture of its own,
 then blends that texture onto the screen. It does this even at opacity 1.
 Over a whole screen, that is a second screen's worth of drawing, every
-frame. Push opacity only while something is fading:
+frame. `draw.Opacity` pushes a layer only while something is fading, and
+adds nothing at 1. uiext's fades, toasts, dialogs and large titles use it:
 
 ```go
-if o < 1 {
-	defer paint.PushOpacity(gtx.Ops, o).Pop()
-}
+defer draw.Opacity(gtx, o).Pop()
 ```
 
 ## Measure

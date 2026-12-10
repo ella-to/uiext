@@ -15,7 +15,6 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
 
@@ -165,7 +164,7 @@ func (t *Toaster) Layout(gtx layout.Context, th *theme.Theme, bottom unit.Dp) la
 	rise := int(float32(gtx.Dp(14)) * (1 - v))
 	pos := image.Pt((size.X-d.Size.X)/2, size.Y-d.Size.Y-gtx.Dp(bottom+off)+rise)
 	defer op.Offset(pos).Push(gtx.Ops).Pop()
-	defer paint.PushOpacity(gtx.Ops, v).Pop()
+	defer draw.Opacity(gtx, v).Pop()
 	call.Add(gtx.Ops)
 	return d
 }
