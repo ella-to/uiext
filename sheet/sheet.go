@@ -263,14 +263,14 @@ func (s *Sheet) WentBack() bool {
 // see how far they are scrolled.
 func (s *Sheet) List() *layout.List { return &s.list }
 
-// Animating reports whether the sheet moves at now: rising, falling,
-// turning a page, or following a finger and settling back.
+// Animating reports whether the sheet is rising, falling or turning a
+// page at now: a time to keep taps from the screen. Following a finger,
+// and settling back after it, is not: a finger may catch the sheet again.
 func (s *Sheet) Animating(now time.Time) bool {
 	if !s.open {
 		return false
 	}
-	return s.in.RunningAt(now) || (s.closing && s.out.RunningAt(now)) || s.pageT.Running(now) ||
-		s.swipe.Active() || s.det.dragging
+	return s.in.RunningAt(now) || (s.closing && s.out.RunningAt(now)) || s.pageT.Running(now)
 }
 
 // Visible reports whether the sheet is open or still animating out.
