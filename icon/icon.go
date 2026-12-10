@@ -24,6 +24,8 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/unit"
 	"gioui.org/widget"
+
+	"ella.to/uiext/draw"
 )
 
 // Icon is something that draws itself in a size × size square in colour c.
@@ -61,6 +63,17 @@ type Vector struct {
 	once   sync.Once
 	shapes []shape
 	err    error
+
+	mu    sync.Mutex
+	sized map[int][]part // the paths at a size in pixels
+}
+
+// part is one of an icon's paths at a size: filled, or stroked width
+// pixels wide; dots are the round caps of open strokes.
+type part struct {
+	path  clip.PathSpec
+	width float32 // 0: filled
+	dots  []image.Rectangle
 }
 
 // Option changes a Vector made by Parse.
@@ -138,11 +151,40 @@ func (v *Vector) Layout(gtx layout.Context, size unit.Dp, c color.NRGBA) layout.
 	if sw == 0 {
 		sw = 2
 	}
-	scale := float32(px) / vb
+	for _, pt := range v.parts(px, scale(px, vb), sw) {
+		if pt.width == 0 {
+			paint.FillShape(gtx.Ops, c, clip.Outline{Path: pt.path}.Op())
+		} else {
+			paint.FillShape(gtx.Ops, c, clip.Stroke{Path: pt.path, Width: pt.width}.Op())
+		}
+		for _, d := range pt.dots {
+			st := draw.PushEllipse(gtx, d)
+			paint.ColorOp{Color: c}.Add(gtx.Ops)
+			paint.PaintOp{}.Add(gtx.Ops)
+			st.Pop()
+		}
+	}
+	return dims
+}
+
+func scale(px int, vb float32) float32 { return float32(px) / vb }
+
+// parts are the icon's paths at px pixels, built once and kept in ops of
+// their own: Gio turns a path into triangles for the GPU once and keeps
+// them while the path's ops stay the same, so an icon drawn every frame
+// costs nothing after the first.
+func (v *Vector) parts(px int, scale, sw float32) []part {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if ps, ok := v.sized[px]; ok {
+		return ps
+	}
+	ops := new(op.Ops)
+	var ps []part
 	for _, s := range v.parsed() {
 		if s.fill {
 			for _, sub := range s.subs {
-				paint.FillShape(gtx.Ops, c, clip.Outline{Path: buildPath(gtx, sub, scale, true)}.Op())
+				ps = append(ps, part{path: buildPath(ops, sub, scale, true)})
 			}
 			continue
 		}
@@ -155,20 +197,28 @@ func (v *Vector) Layout(gtx layout.Context, size unit.Dp, c color.NRGBA) layout.
 			if len(sub.segs) == 0 {
 				continue
 			}
-			paint.FillShape(gtx.Ops, c, clip.Stroke{Path: buildPath(gtx, sub, scale, false), Width: w}.Op())
+			pt := part{path: buildPath(ops, sub, scale, false), width: w}
 			if !sub.closed {
 				// Round caps: Gio's strokes end square.
-				dot(gtx, sub.start.Mul(scale), w/2, c)
-				dot(gtx, sub.segs[len(sub.segs)-1].to.Mul(scale), w/2, c)
+				pt.dots = append(pt.dots, dotRect(sub.start.Mul(scale), w/2), dotRect(sub.segs[len(sub.segs)-1].to.Mul(scale), w/2))
 			}
+			ps = append(ps, pt)
 		}
 	}
-	return dims
+	if v.sized == nil || len(v.sized) > 16 {
+		v.sized = map[int][]part{}
+	}
+	v.sized[px] = ps
+	return ps
 }
 
-func buildPath(gtx layout.Context, sub subpath, scale float32, closeIt bool) clip.PathSpec {
+func dotRect(c f32.Point, r float32) image.Rectangle {
+	return image.Rect(int(c.X-r+.5), int(c.Y-r+.5), int(c.X+r+.5), int(c.Y+r+.5))
+}
+
+func buildPath(ops *op.Ops, sub subpath, scale float32, closeIt bool) clip.PathSpec {
 	var p clip.Path
-	p.Begin(gtx.Ops)
+	p.Begin(ops)
 	p.MoveTo(sub.start.Mul(scale))
 	for _, s := range sub.segs {
 		if s.cubic {
@@ -181,14 +231,6 @@ func buildPath(gtx layout.Context, sub subpath, scale float32, closeIt bool) cli
 		p.Close()
 	}
 	return p.End()
-}
-
-func dot(gtx layout.Context, c f32.Point, r float32, col color.NRGBA) {
-	rect := image.Rect(int(c.X-r+.5), int(c.Y-r+.5), int(c.X+r+.5), int(c.Y+r+.5))
-	if rect.Dx() < 1 {
-		return
-	}
-	paint.FillShape(gtx.Ops, col, clip.Ellipse(rect).Op(gtx.Ops))
 }
 
 // Material is an IconVG icon (Gio's widget.Icon, as made from
