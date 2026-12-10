@@ -1,5 +1,6 @@
-// Package notoemoji embeds Noto Emoji, monochrome emoji that draw the same on every platform
-// (SIL Open Font License 1.1, see OFL.txt).
+// Package notoemoji embeds Noto Emoji, monochrome emoji that draw the
+// same on every platform, the web too (SIL Open Font License 1.1, see
+// OFL.txt).
 package notoemoji
 
 import (
@@ -14,17 +15,14 @@ import (
 // Typeface is the name the faces are registered under.
 const Typeface font.Typeface = "Noto Emoji"
 
-var (
-	//go:embed notoEmoji.ttf
-	notoEmoji []byte
-)
+//go:embed NotoEmoji.ttf
+var data []byte
 
 var load = sync.OnceValue(func() []font.FontFace {
-	return fonts.AtWeights(fonts.Load(
-		fonts.Face{Data: notoEmoji, Typeface: Typeface, Weight: font.Normal, Style: font.Regular},
-	), nil)
+	// Noto Emoji is a variable font too: its instance at each weight.
+	return fonts.MustLoadVariable(data, Typeface, font.Regular, nil)
 })
 
-// Collection is the family's faces, parsed once, registered at every
-// weight (see fonts.AtWeights) so bold text in its script draws too.
+// Collection is the family at every weight in fonts.Weights, parsed once,
+// so emoji in bold text draw too.
 func Collection() []font.FontFace { return load() }

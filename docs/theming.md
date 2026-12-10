@@ -156,10 +156,38 @@ th := theme.New(theme.PaperLight(), theme.WithFonts(fonts.Join(
   requested weight lacks. A font that fills in a script (Persian, emoji)
   must be registered at every weight the interface uses, or bold text in
   that script draws as boxes. The `vazirmatn` and `notoemoji` packages do
-  this for you, through `fonts.AtWeights`. Do the same with your own
-  fallback fonts.
-- `fonts.Load(fonts.Face{Data, Typeface, Weight, Style}…)` loads fonts of
-  your own.
+  this for you.
+- `fonts.Load(fonts.Face{Data, Typeface, Weight, Style}…)` loads static
+  fonts of your own: a file per weight.
+
+### Variable fonts
+
+A variable font holds every weight in one file. Gio draws such a font at
+its default instance, so bold would draw regular. uiext picks the right
+instance without patching Gio:
+
+```go
+faces := fonts.MustLoadVariable(data, "Brand Sans", font.Regular, nil) // every weight in fonts.Weights
+face, err := fonts.Instance(data, font.SemiBold)                       // one instance
+```
+
+Vazirmatn and Noto Emoji load this way, so bold Persian is really bold.
+
+`fonts.System(typeface)` loads the platform's own interface font, which is
+a variable font too: SF Pro on iOS and macOS, Roboto on Android (or its
+static files on older phones). Elsewhere it returns nothing. Put it first
+so text looks as it does in the system's apps, with embedded fonts after
+it for other scripts and platforms:
+
+```go
+look.Type.Sans = "System" // the system font first; Inter where there is none
+th := theme.New(look, theme.WithFonts(fonts.Join(
+	fonts.System("System"), inter.Collection(), vazirmatn.Collection(), notoemoji.Collection())...))
+```
+
+Gio's shaper tells faces apart by their parsed font, so each instance must
+come from its own parse. `fonts.Instance` and `fonts.LoadVariable` do
+that; `fonts.WithWeight` on a single parsed face is for one-off use.
 
 ## Gio's material widgets
 

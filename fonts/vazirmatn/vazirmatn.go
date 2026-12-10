@@ -1,5 +1,9 @@
-// Package vazirmatn embeds vazirmatn, for Persian and Arabic. It is a variable font: Gio draws its default (regular) instance at every weight
+// Package vazirmatn embeds Vazirmatn, a typeface for Persian and Arabic
 // (SIL Open Font License 1.1, see OFL.txt).
+//
+// Vazirmatn is a variable font: one file holds every weight. Collection
+// registers its instance at each weight interfaces use (fonts.LoadVariable),
+// so bold Persian draws bold.
 package vazirmatn
 
 import (
@@ -14,17 +18,12 @@ import (
 // Typeface is the name the faces are registered under.
 const Typeface font.Typeface = "Vazirmatn"
 
-var (
-	//go:embed vazirmatn.ttf
-	vazirmatn []byte
-)
+//go:embed Vazirmatn.ttf
+var data []byte
 
 var load = sync.OnceValue(func() []font.FontFace {
-	return fonts.AtWeights(fonts.Load(
-		fonts.Face{Data: vazirmatn, Typeface: Typeface, Weight: font.Normal, Style: font.Regular},
-	), nil)
+	return fonts.MustLoadVariable(data, Typeface, font.Regular, nil)
 })
 
-// Collection is the family's faces, parsed once, registered at every
-// weight (see fonts.AtWeights) so bold text in its script draws too.
+// Collection is the family at every weight in fonts.Weights, parsed once.
 func Collection() []font.FontFace { return load() }
