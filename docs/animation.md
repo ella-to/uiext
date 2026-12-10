@@ -135,7 +135,7 @@ layer.Commit()
 
 | | |
 |---|---|
-| `Swipe` | Follows a finger along an axis and springs back if let go short. `Update` reports true when a release goes through (past `Threshold` of the extent, or faster than `Fling`), and `Done` says where it was let go. `FollowText` flips horizontal swipes in right-to-left languages. Sheets and the stack use it |
+| `Swipe` | Follows a finger along an axis and springs back if let go short. `Update` reports true when a release goes through (past `Threshold` of the extent, or faster than `Fling` over the finger's last 100 ms; a negative `Fling` leaves it to the distance), and `Done` says where it was let go. It takes the finger only past `Slop` (8 dp) its way, so taps reach what is under it. An area that moves with the swipe sets `Origin` to where it is, so the finger is followed on the screen. `FollowText` flips horizontal swipes in right-to-left languages. Sheets and the stack use it |
 | `LongPress` | Fires once when a `Clickable` is held (450 ms by default). `Fired()` lets you ignore the click that follows |
 | `Hold` | A press held for a `Duration`, with `Progress` to show it (a destructive action, hidden developer settings) |
 | `FocusArea` | A tap anywhere in a field's box focuses the editor and raises the keyboard. It needs no state. `kit.Input` uses it |

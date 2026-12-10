@@ -182,3 +182,44 @@ func TestFrozen(t *testing.T) {
 		t.Error("unfrozen, the sheet did not move")
 	}
 }
+
+// The close button closes the sheet, even when the finger wobbles a
+// little on it, as fingers do: the drag on the grip doesn't take a tap.
+func TestCloseButtonWithAWobble(t *testing.T) {
+	g := newRig(Bottom)
+	top := g.s.swipe.Origin // the panel's top on the screen
+	size := float32(g.th.Feel.SmallControl)
+	x, y := 400-12-size/2, top+18+4+size/2 // the button: after the grabber, at the end
+	g.send(pointer.Press, x, y)
+	g.send(pointer.Move, x+1, y+4)
+	g.send(pointer.Release, x+1, y+4)
+	if g.s.IsOpen() || !g.s.Closed() {
+		t.Fatal("the close button did not close the sheet")
+	}
+}
+
+// Dragged down less than a quarter of its height, the sheet springs back
+// and stays; more than a quarter, it closes. Fast or slow doesn't matter.
+func TestDragQuarter(t *testing.T) {
+	for _, c := range []struct {
+		share  float32
+		closes bool
+	}{{0.20, false}, {0.30, true}} {
+		g := newRig(Bottom)
+		top := g.s.swipe.Origin
+		height := 800 - top
+		g.send(pointer.Press, 100, top+10)
+		steps := 4 // quick: a flick
+		for i := 1; i <= steps; i++ {
+			g.send(pointer.Move, 100, top+10+height*c.share*float32(i)/float32(steps))
+		}
+		g.send(pointer.Release, 100, top+10+height*c.share)
+		g.wait(time.Second)
+		if open := g.s.IsOpen(); open == c.closes {
+			t.Errorf("dragged %v%% of its height: open %v", c.share*100, open)
+		}
+		if !c.closes && g.s.swipe.Offset != 0 {
+			t.Errorf("did not spring back to its place: offset %v", g.s.swipe.Offset)
+		}
+	}
+}

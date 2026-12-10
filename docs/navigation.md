@@ -129,8 +129,14 @@ if saved { s.Close(gtx.Now) }
 
 | Presentation | |
 |---|---|
-| `Bottom` | Rises from the bottom, as tall as its content (up to 92%), with a grab handle. Drag it down to dismiss |
-| `Card` | iOS page sheet: stops below the status bar, and the screen behind shrinks into a card. Drag it down to dismiss |
+| `Bottom` | Rises from the bottom, as tall as its content (up to 92%), with a grab handle. Drag it down to dismiss (see below) |
+| `Card` | iOS page sheet: stops below the status bar, and the screen behind shrinks into a card. Drag it down to dismiss (see below) |
+
+A `Bottom` or `Card` sheet without detents follows a finger on its top
+one to one. Let go past a quarter of its height, it closes from there;
+short of it, it springs back to its place, however fast the finger moved.
+The drag takes the finger only once it has moved 8 dp down, so a tap on
+the close button, even a wobbly one, stays a tap.
 | `Full` | A page rising over the whole window |
 | `Dialog` | A centred panel growing in over the scrim |
 | `Auto` | `Bottom` when compact, `Dialog` otherwise |

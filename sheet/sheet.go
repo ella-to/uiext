@@ -7,6 +7,10 @@
 // A Sheet keeps its own state; open it, then lay it out after the screen
 // every frame (it draws nothing while closed):
 //
+// A bottom sheet follows a finger on its top down, one to one; let go
+// past a quarter of its height it closes from there, short of it it
+// springs back. A tap on the grip (the close button) stays a tap.
+//
 //	var s sheet.Sheet
 //	s.Title = "Add a contact"
 //	s.Open(gtx.Now)
@@ -151,7 +155,10 @@ func (s *Sheet) Open(now time.Time) {
 	s.open, s.closing, s.closed = true, false, false
 	s.swipe.Reset()
 	s.swipe.Axis = gesture.Vertical
+	// Dragged down past a quarter of its height it closes; short of
+	// that it springs back, however fast the finger moved.
 	s.swipe.Threshold = 0.25
+	s.swipe.Fling = -1
 	s.list.Position = layout.Position{}
 	s.focusRow, s.shownRow = -1, -1
 	s.detent = max(0, min(s.InitialDetent, len(s.Detents)-1))
@@ -404,11 +411,11 @@ func (s *Sheet) Layout(gtx C, th *theme.Theme, safe layoutx.SafeArea, rows ...la
 	}
 	if !withDetents && live && (pres == Bottom || pres == Card) && dismissable {
 		// The grip: the top of the panel drags it; taps pass through to
-		// the header's buttons.
+		// the header's buttons. The panel moves with the drag, so the
+		// swipe is told where it is to follow the finger on the screen.
 		grip := clip.Rect{Max: image.Pt(width, gtx.Dp(72))}.Push(gtx.Ops)
-		pass := pointer.PassOp{}.Push(gtx.Ops)
+		s.swipe.Origin = float32(y)
 		s.swipe.Add(gtx.Ops)
-		pass.Pop()
 		grip.Pop()
 	}
 	panel.Pop()
