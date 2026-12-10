@@ -225,6 +225,10 @@ func (s *Sheet) closeFrom(now time.Time, from float32) {
 	d := time.Duration(float32(animation.Sheet)*s.from) + time.Millisecond
 	s.out.Start(now, d)
 	s.out.Curve = animation.EaseOut
+	// This frame already worked out how far up the sheet is (before a
+	// drag let go, say): it is now where the close starts, or the frame
+	// would draw it back at the top for a moment, a flash before it falls.
+	s.visCache = s.from
 }
 
 // Push slides new rows in over the sheet's current ones, from the

@@ -315,3 +315,37 @@ func TestClosingNeedsNoRows(t *testing.T) {
 		t.Error("still visible, or still holding its snapshot")
 	}
 }
+
+// Let go after a drag down, a sheet falls from where the finger left it:
+// the frame it is let go is drawn there, not back at the top (a flash of
+// the open sheet), and it only goes down from there.
+func TestDragDismissNoFlash(t *testing.T) {
+	for _, p := range []Presentation{Bottom, Card} {
+		g := newRig(p)
+		top := g.s.swipe.Origin
+		height := 800 - top
+		g.send(pointer.Press, 200, top+10)
+		for i := 1; i <= 8; i++ {
+			g.send(pointer.Move, 200, top+10+height*0.4*float32(i)/8)
+		}
+		down := func() float32 { return (1-g.s.visCache)*height + g.s.swipe.Offset }
+		before := down()
+		g.send(pointer.Release, 200, top+10+height*0.4)
+		if g.s.IsOpen() {
+			t.Fatalf("%v: not dismissed", p)
+		}
+		at := down()
+		if at < before-2 {
+			t.Fatalf("%v: let go %.0f px down, the next frame drew it %.0f px down", p, before, at)
+		}
+		for i := 0; i < 30 && g.s.Visible(); i++ {
+			g.now = g.now.Add(16 * time.Millisecond)
+			g.frame()
+			if d := down(); g.s.Visible() && d < at-1 {
+				t.Fatalf("%v: went back up while falling (%.0f px after %.0f px)", p, d, at)
+			} else {
+				at = d
+			}
+		}
+	}
+}
