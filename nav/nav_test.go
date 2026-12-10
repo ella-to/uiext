@@ -186,3 +186,28 @@ func TestTabBarActionDisabled(t *testing.T) {
 		t.Error("the action, enabled again, took no tap")
 	}
 }
+
+// The sidebar's footer sits at the bottom, however few the destinations.
+func TestSidebarFooterAtBottom(t *testing.T) {
+	th := theme.New(theme.PaperLight())
+	tabs := &Tabs{Items: []Item{{Icon: icon.Home, Label: "Home"}}}
+	var foot widget.Clickable
+	g := &rig{now: time.Unix(10, 0)}
+	draw := func(gtx layout.Context) {
+		sb := Sidebar(th, tabs)
+		sb.Footer = func(gtx layout.Context) layout.Dimensions {
+			return foot.Layout(gtx, func(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: image.Pt(100, 40)} })
+		}
+		sb.Layout(gtx)
+	}
+	g.frame(draw)
+	g.r.Queue(
+		pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(50, 800-18-20)},
+		pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(50, 800-18-20)},
+	)
+	clicked := false
+	g.frame(func(gtx layout.Context) { clicked = foot.Clicked(gtx); draw(gtx) })
+	if !clicked {
+		t.Error("the footer is not at the bottom of the sidebar")
+	}
+}

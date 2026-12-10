@@ -21,6 +21,10 @@ func VGap(v unit.Dp) layout.Widget { return layout.Spacer{Height: v}.Layout }
 // Nothing is an empty widget.
 func Nothing(gtx layout.Context) layout.Dimensions { return layout.Dimensions{} }
 
+// Fill takes all the space it is given: in a Flexed child, it pushes what
+// follows to the end (a footer to the bottom of a column).
+func Fill(gtx layout.Context) layout.Dimensions { return layout.Dimensions{Size: gtx.Constraints.Min} }
+
 // If is w when cond holds, else Nothing: for optional children.
 func If(cond bool, w layout.Widget) layout.Widget {
 	if cond {

@@ -240,7 +240,7 @@ func (r RailStyle) Layout(gtx C) D {
 		for i := range t.Items {
 			kids = append(kids, layout.Rigid(func(gtx C) D { return r.item(gtx, i) }))
 		}
-		kids = append(kids, layout.Flexed(1, layoutx.Nothing))
+		kids = append(kids, layout.Flexed(1, layoutx.Fill))
 		if r.ActionIcon != nil && t.Action != nil {
 			kids = append(kids, layout.Rigid(func(gtx C) D {
 				ib := kit.KindIconButton(th, t.Action, r.ActionKind, r.ActionIcon)
@@ -334,7 +334,7 @@ func (s SidebarStyle) Layout(gtx C) D {
 		for _, e := range s.Extra {
 			kids = append(kids, layout.Rigid(e))
 		}
-		kids = append(kids, layout.Flexed(1, layoutx.Nothing))
+		kids = append(kids, layout.Flexed(1, layoutx.Fill))
 		if s.Footer != nil {
 			kids = append(kids, layout.Rigid(s.Footer))
 		}
