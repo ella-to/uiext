@@ -259,6 +259,10 @@ func (s *Sheet) WentBack() bool {
 	return b
 }
 
+// List is the list the rows scroll in: to scroll them yourself, or to
+// see how far they are scrolled.
+func (s *Sheet) List() *layout.List { return &s.list }
+
 // Visible reports whether the sheet is open or still animating out.
 func (s *Sheet) Visible() bool { return s.open }
 
