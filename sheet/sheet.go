@@ -501,7 +501,7 @@ func (s *Sheet) leadingHeader(gtx C, th *theme.Theme) D {
 			layout.Flexed(1, th.Text(th.Type.Title, s.Title).One().Layout),
 			layout.Rigid(layoutx.If(!s.NoClose && !s.Persistent && !s.Frozen, func(gtx C) D {
 				b := kit.KindIconButton(th, &s.close, kit.Secondary, icon.Close)
-				b.Size, b.Round, b.IconSize = 36, true, 18
+				b.Size, b.Round, b.IconSize = th.Feel.SmallControl, true, th.Feel.SmallControl/2
 				b.Foreground = th.Palette.Muted
 				return b.Layout(gtx)
 			})),
