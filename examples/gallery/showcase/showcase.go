@@ -36,7 +36,9 @@ type State struct {
 	inited bool
 }
 
-func (s *State) init() {
+// Init sets the state up with sample values; it is safe to call every
+// frame.
+func (s *State) Init() {
 	if s.inited {
 		return
 	}
@@ -82,7 +84,7 @@ var Sections = []Section{
 
 // Layout draws every section in a scrolling column.
 func Layout(gtx C, th *theme.Theme, s *State) D {
-	s.init()
+	s.Init()
 	s.Update(gtx)
 	return s.List.Layout(gtx, len(Sections), func(gtx C, i int) D {
 		return layoutx.Inset{Start: 20, End: 20, Bottom: 8}.Layout(gtx, func(gtx C) D {
@@ -93,7 +95,7 @@ func Layout(gtx C, th *theme.Theme, s *State) D {
 
 // SectionLayout draws one section with its heading.
 func SectionLayout(gtx C, th *theme.Theme, s *State, sec Section) D {
-	s.init()
+	s.Init()
 	return layoutx.Stretch(gtx,
 		kit.Section(th, sec.Title).Layout,
 		func(gtx C) D { return sec.Body(gtx, th, s) },
