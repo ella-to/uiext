@@ -33,12 +33,12 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/gesturex"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/kit"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -106,7 +106,7 @@ type Sheet struct {
 	Inset layoutx.Inset
 
 	open     bool
-	in, out  motion.Tween
+	in, out  animation.Tween
 	closing  bool
 	from     float32 // visibility when closing started
 	closed   bool    // closed this frame (Closed reports it once)
@@ -133,8 +133,8 @@ func (s *Sheet) Open(now time.Time) {
 	s.swipe.Threshold = 0.25
 	s.list.Position = layout.Position{}
 	s.focusRow, s.shownRow = -1, -1
-	s.in.Start(now, motion.Sheet)
-	s.in.Curve = motion.EaseOutQuint
+	s.in.Start(now, animation.Sheet)
+	s.in.Curve = animation.EaseOutQuint
 }
 
 // Close hides the sheet, animating it out from now (from where it is, if
@@ -146,9 +146,9 @@ func (s *Sheet) closeFrom(now time.Time, from float32) {
 		return
 	}
 	s.closing, s.from = true, max(from, 0.02)
-	d := time.Duration(float32(motion.Sheet)*s.from) + time.Millisecond
+	d := time.Duration(float32(animation.Sheet)*s.from) + time.Millisecond
 	s.out.Start(now, d)
-	s.out.Curve = motion.EaseOut
+	s.out.Curve = animation.EaseOut
 }
 
 // Visible reports whether the sheet is open or still animating out.
@@ -395,7 +395,7 @@ func (s *Sheet) content(gtx C, header layout.Widget, inset layoutx.Inset, rows [
 			return in.Layout(gtx, rows[i])
 		})
 		if gesturex.KeepVisible(&s.list, s.focusRow, s.Keyboard, &s.shownRow) {
-			motion.Invalidate(gtx)
+			animation.Invalidate(gtx)
 		}
 		return d
 	}

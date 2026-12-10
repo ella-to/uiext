@@ -18,10 +18,10 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/unit"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/gesturex"
 	"ella.to/uiext/i18n"
-	"ella.to/uiext/motion"
 )
 
 type (
@@ -56,9 +56,9 @@ type Stack struct {
 	Shadow color.NRGBA
 
 	pages  []Page
-	layer  motion.Layer
-	under  motion.Layer
-	trans  motion.Transition
+	layer  animation.Layer
+	under  animation.Layer
+	trans  animation.Transition
 	swipe  gesturex.Swipe
 	popped Page // the page being popped, drawn until its transition ends
 	block  int
@@ -68,7 +68,7 @@ type Stack struct {
 // Reset makes p the only page, without animation.
 func (s *Stack) Reset(p Page) {
 	s.pages = []Page{p}
-	s.trans = motion.Transition{}
+	s.trans = animation.Transition{}
 	s.popped = nil
 }
 
@@ -79,7 +79,7 @@ func (s *Stack) Push(p Page) {
 		return
 	}
 	s.pages = append(s.pages, p)
-	s.start(motion.PushIn, 0)
+	s.start(animation.PushIn, 0)
 }
 
 // Pop slides the top page out, back to the one under it. It reports false
@@ -92,7 +92,7 @@ func (s *Stack) popFrom(from float32) bool {
 	}
 	s.popped = s.pages[len(s.pages)-1]
 	s.pages = s.pages[:len(s.pages)-1]
-	s.start(motion.PopOut, from)
+	s.start(animation.PopOut, from)
 	return true
 }
 
@@ -103,7 +103,7 @@ func (s *Stack) PopToRoot() {
 	}
 	s.popped = s.pages[len(s.pages)-1]
 	s.pages = s.pages[:1]
-	s.start(motion.PopOut, 0)
+	s.start(animation.PopOut, 0)
 }
 
 // Replace swaps the top page for p with a cross-fade.
@@ -113,18 +113,18 @@ func (s *Stack) Replace(p Page) {
 		return
 	}
 	s.pages[len(s.pages)-1] = p
-	s.start(motion.CrossFade, 0)
+	s.start(animation.CrossFade, 0)
 }
 
-func (s *Stack) start(k motion.Kind, from float32) {
-	d := motion.Push
-	if k == motion.CrossFade {
-		d = motion.Fade
+func (s *Stack) start(k animation.Kind, from float32) {
+	d := animation.Push
+	if k == animation.CrossFade {
+		d = animation.Fade
 	}
-	t := motion.Transition{Kind: k, Start: s.now, Duration: time.Duration(float32(d) * (1 - from)), From: from, Shadow: s.Shadow}
+	t := animation.Transition{Kind: k, Start: s.now, Duration: time.Duration(float32(d) * (1 - from)), From: from, Shadow: s.Shadow}
 	t.Out, t.HasOut = s.layer.Freeze()
 	if !t.HasOut {
-		t = motion.Transition{}
+		t = animation.Transition{}
 	}
 	s.trans = t
 }
@@ -180,14 +180,14 @@ func (s *Stack) Layout(gtx C) D {
 		under := s.pages[len(s.pages)-2]
 		uc := s.under.Record(gtx.Disabled(), func(gtx C) { under.Layout(gtx) })
 		s.under.Commit()
-		motion.SlideOver(gtx, uc, in, 1-s.swipe.Offset/w, s.Shadow)
+		animation.SlideOver(gtx, uc, in, 1-s.swipe.Offset/w, s.Shadow)
 	default:
 		s.trans.Layout(gtx, in)
 	}
 	s.layer.Commit()
 	if !s.trans.Running(gtx.Now) {
-		if s.trans.Kind != motion.None {
-			s.trans = motion.Transition{}
+		if s.trans.Kind != animation.None {
+			s.trans = animation.Transition{}
 			s.layer.Release()
 		}
 		s.popped = nil

@@ -82,7 +82,7 @@ turn into a rail and then a sidebar, and switch to Persian in Settings.
 | [`icon`](icon) | 87 vector icons drawn from SVG markup, your own SVG icons, Material (IconVG) icons, platform symbols (SF Symbols) |
 | [`i18n`](i18n) | Languages from JSON catalogues, plurals, digits, dates, text direction |
 | [`layoutx`](layoutx) | Reading-direction layouts (`Row`, `Inset`, `Direction`), stacks, `Wrap`, `Grid`, `MaxWidth`, size classes, safe area, soft keyboard detection |
-| [`motion`](motion) | Easing, tweens, press feedback, squeeze/rise/grow transforms, screen transitions, reduced motion |
+| [`animation`](animation) | Easing, tweens, press feedback, squeeze/rise/grow transforms, screen transitions, reduced motion |
 | [`gesturex`](gesturex) | Swipes with velocity, long press, hold, tap-to-focus fields, key helpers, tap-again confirmation |
 | [`effect`](effect) | Decrypt scramble, mosaic, arrival rise, loading skeletons |
 | [`qr`](qr) | QR codes: encode and draw, with rounded modules and a centre mark |
@@ -98,7 +98,7 @@ turn into a rail and then a sidebar, and switch to Persian in Settings.
 - [Navigation, sheets and toasts](docs/navigation.md)
 - [Layout](docs/layout.md): `layoutx`, size classes, the keyboard
 - [Icons](docs/icons.md)
-- [Motion, gestures and effects](docs/motion.md)
+- [Animation, gestures and effects](docs/animation.md)
 
 Every package has Go documentation (`go doc ella.to/uiext/kit`).
 

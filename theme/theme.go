@@ -27,8 +27,8 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/i18n"
-	"ella.to/uiext/motion"
 )
 
 // Shape is a theme's corner radii and line widths.
@@ -94,7 +94,7 @@ type Theme struct {
 	Language *i18n.Language
 	// Anim keeps the animation state of components (switch knobs,
 	// segmented highlights) by their widget state.
-	Anim motion.Store
+	Anim animation.Store
 
 	material *material.Theme
 }

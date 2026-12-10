@@ -8,10 +8,10 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -58,9 +58,9 @@ func (a ActionTileStyle) Layout(gtx C) D {
 	}
 	p := float32(0)
 	if !a.Disabled {
-		p = motion.Pressed(gtx, a.click)
+		p = animation.Pressed(gtx, a.click)
 	}
-	return squeezeIf(gtx, a.Press, p, motion.DepthButton, func(gtx C) D {
+	return squeezeIf(gtx, a.Press, p, animation.DepthButton, func(gtx C) D {
 		return a.click.Layout(gtx, func(gtx C) D {
 			gtx.Constraints.Min.X = gtx.Constraints.Max.X
 			return draw.Behind(gtx, func(gtx C) D {

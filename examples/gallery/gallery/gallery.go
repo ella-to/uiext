@@ -10,6 +10,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/examples/gallery/showcase"
 	"ella.to/uiext/fonts"
@@ -23,7 +24,6 @@ import (
 	"ella.to/uiext/icon"
 	"ella.to/uiext/kit"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/nav"
 	"ella.to/uiext/sheet"
 	"ella.to/uiext/theme"
@@ -221,7 +221,7 @@ func (a *App) update(gtx C) {
 		}
 	}
 	if a.reduce.Update(gtx) {
-		motion.SetReduced(a.reduce.Value)
+		animation.SetReduced(a.reduce.Value)
 	}
 }
 

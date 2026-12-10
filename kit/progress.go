@@ -11,9 +11,9 @@ import (
 	"gioui.org/layout"
 	"gioui.org/unit"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -38,13 +38,13 @@ func (s SpinnerStyle) Layout(gtx C) D {
 	r := float32(px)/2 - w/2
 	draw.Ring(gtx, c, r, w, s.Track)
 	t := float32(gtx.Now.UnixMilli()%1200) / 1200
-	if motion.Reduced() {
+	if animation.Reduced() {
 		t = 0
 	}
 	// The arc turns and breathes: a quarter to three quarters of a turn.
 	sweep := float32(math.Pi) * (0.5 + 0.5*float32(math.Sin(float64(t)*2*math.Pi)))
 	draw.Arc(gtx, c, r, t*2*math.Pi-math.Pi/2, sweep+0.6, w, s.Color)
-	motion.Invalidate(gtx)
+	animation.Invalidate(gtx)
 	return D{Size: image.Pt(px, px)}
 }
 
@@ -74,7 +74,7 @@ func (m MeterStyle) Layout(gtx C) D {
 
 // LayoutKey draws the meter, gliding to its value; key identifies it.
 func (m MeterStyle) LayoutKey(gtx C, key any) D {
-	v := m.th.Anim.Value(key).Animate(gtx, max(0, min(1, m.Value)), motion.Fade)
+	v := m.th.Anim.Value(key).Animate(gtx, max(0, min(1, m.Value)), animation.Fade)
 	return m.draw(gtx, v)
 }
 

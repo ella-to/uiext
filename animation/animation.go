@@ -1,4 +1,4 @@
-// Package motion is what an interface does between two states: easing
+// Package animation is what an interface does between two states: easing
 // curves, tweens that glide a value toward a target, press feedback for
 // clickables, and small transforms (squeeze, rise, fade, scale) that make
 // widgets feel like things in the hand rather than a series of pictures.
@@ -7,7 +7,7 @@
 // asks for the next frame itself, and Reduced turns every animation into
 // an instant change (for tests, screenshots and the system's "reduce
 // motion" setting).
-package motion
+package animation
 
 import (
 	"math"

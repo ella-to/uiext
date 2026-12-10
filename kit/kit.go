@@ -28,9 +28,9 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/i18n"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -94,7 +94,7 @@ func colorsFor(th *theme.Theme, k Kind) kindColors {
 // shadow (which the control draws itself).
 func squeezeIf(gtx C, press theme.Press, p, depth float32, w layout.Widget) D {
 	if press == theme.PressSqueeze {
-		return motion.Squeeze(gtx, p, depth, w)
+		return animation.Squeeze(gtx, p, depth, w)
 	}
 	return w(gtx)
 }

@@ -7,10 +7,10 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -74,8 +74,8 @@ func (r ListRowStyle) Layout(gtx C) D {
 	if r.click == nil {
 		return r.content(gtx, 0)
 	}
-	p := motion.Pressed(gtx, r.click)
-	return motion.Squeeze(gtx, p*b2f(r.th.Feel.Press == theme.PressSqueeze), motion.DepthRow, func(gtx C) D {
+	p := animation.Pressed(gtx, r.click)
+	return animation.Squeeze(gtx, p*b2f(r.th.Feel.Press == theme.PressSqueeze), animation.DepthRow, func(gtx C) D {
 		return r.click.Layout(gtx, func(gtx C) D { return r.content(gtx, p) })
 	})
 }

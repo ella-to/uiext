@@ -198,7 +198,7 @@ c.Idle = micButton.Layout                 // shown instead of send while empty
 
 Pair bubbles with `effect.Appear` to make new messages rise in, and with
 `effect.Reveal` and `effect.Mosaic` for a "decrypting" arrival
-([Motion](motion.md#effects)).
+([Animation](animation.md#effects)).
 
 ## Text helpers
 

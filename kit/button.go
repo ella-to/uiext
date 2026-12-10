@@ -11,10 +11,10 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -113,7 +113,7 @@ func (b ButtonStyle) Layout(gtx C) D {
 	}
 	p := float32(0)
 	if !disabled {
-		p = motion.Pressed(gtx, b.click)
+		p = animation.Pressed(gtx, b.click)
 	}
 	offset := b.Shadow == theme.ShadowOffset && !disabled && (b.Background.A > 0 || !b.Gradient.IsZero())
 	if offset && b.FullWidth {
@@ -122,7 +122,7 @@ func (b ButtonStyle) Layout(gtx C) D {
 		gtx.Constraints.Max.X -= gtx.Dp(3)
 	}
 	body := func(gtx C) D {
-		return squeezeIf(gtx, b.Press, p, motion.DepthButton, func(gtx C) D {
+		return squeezeIf(gtx, b.Press, p, animation.DepthButton, func(gtx C) D {
 			return b.click.Layout(gtx, func(gtx C) D { return b.draw(gtx, h, ts, p, disabled) })
 		})
 	}
@@ -284,7 +284,7 @@ func (b IconButtonStyle) Layout(gtx C) D {
 	}
 	p := float32(0)
 	if !b.Disabled {
-		p = motion.Pressed(gtx, b.click)
+		p = animation.Pressed(gtx, b.click)
 	}
 	px := gtx.Dp(b.Size)
 	radius := px * 3 / 10
@@ -293,7 +293,7 @@ func (b IconButtonStyle) Layout(gtx C) D {
 	}
 	filled := b.Background.A > 0 || !b.Gradient.IsZero()
 	body := func(gtx C) D {
-		return squeezeIf(gtx, b.Press, p, motion.DepthIcon, func(gtx C) D {
+		return squeezeIf(gtx, b.Press, p, animation.DepthIcon, func(gtx C) D {
 			return b.click.Layout(gtx, func(gtx C) D {
 				sz := image.Pt(px, px)
 				rect := draw.Rect(sz)
@@ -360,7 +360,7 @@ func Link(th *theme.Theme, click *widget.Clickable, label string) LinkStyle {
 
 // Layout draws the link.
 func (l LinkStyle) Layout(gtx C) D {
-	p := motion.Pressed(gtx, l.click)
+	p := animation.Pressed(gtx, l.click)
 	c := l.Color
 	if p > 0 {
 		c = draw.Fade(c, 1-.4*p)

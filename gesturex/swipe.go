@@ -15,7 +15,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
-	"ella.to/uiext/motion"
+	"ella.to/uiext/animation"
 )
 
 // Swipe follows a finger along one axis in one direction and decides,
@@ -143,14 +143,14 @@ func (s *Swipe) Update(gtx layout.Context, extent float32) bool {
 		}
 	}
 	if s.returning {
-		p := motion.EaseOut(motion.Progress(s.retStart, gtx.Now, motion.Quick))
+		p := animation.EaseOut(animation.Progress(s.retStart, gtx.Now, animation.Quick))
 		s.Offset = s.retFrom * (1 - p)
 		if p >= 1 {
 			s.returning, s.Offset = false, 0
 		}
 	}
 	if s.active || s.returning {
-		motion.Invalidate(gtx)
+		animation.Invalidate(gtx)
 	}
 	return through
 }

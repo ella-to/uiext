@@ -10,11 +10,11 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/i18n"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -57,7 +57,7 @@ func (s SwitchStyle) Draw(gtx C, on bool) D {
 	if on {
 		target = 1
 	}
-	p := th.Anim.Value(s.b).Animate(gtx, target, motion.Quick)
+	p := th.Anim.Value(s.b).Animate(gtx, target, animation.Quick)
 	track := draw.Mix(s.Track, s.On, p)
 	if s.Disabled {
 		track = draw.Fade(track, .4)
@@ -179,11 +179,11 @@ func (c CheckStyle) Draw(gtx C, on bool) D {
 	if c.Square {
 		rad = s / 4
 	}
-	p := c.th.Anim.Value(c.b).Animate(gtx, b2f(on), motion.Quick)
+	p := c.th.Anim.Value(c.b).Animate(gtx, b2f(on), animation.Quick)
 	if p > 0 {
 		draw.Paint(gtx, r, draw.Uniform(rad), draw.Fade(c.On, p), fadeGradient(c.Gradient, p))
 		gtx.Constraints = layout.Exact(r.Max)
-		motion.Scale(gtx, .6+.4*p, func(gtx C) D {
+		animation.Scale(gtx, .6+.4*p, func(gtx C) D {
 			return layout.Center.Layout(gtx, icon.Widget(icon.Check, unit.Dp(float32(c.Size)*0.66), draw.Fade(c.Mark, p)))
 		})
 	}
@@ -315,7 +315,7 @@ func (s SegmentedStyle) Layout(gtx C) D {
 		}
 		return i
 	}
-	pos := th.Anim.Value(s.e).Animate(gtx, float32(slot(sel)), motion.Quick)
+	pos := th.Anim.Value(s.e).Animate(gtx, float32(slot(sel)), animation.Quick)
 	x := pad + int(float32(seg)*pos+.5)
 	hl := image.Rect(x, pad, x+seg, h-pad)
 	draw.Fill(gtx, hl.Add(image.Pt(0, gtx.Dp(1))), rad-pad, color.NRGBA{A: 24})
@@ -379,8 +379,8 @@ func Chip(th *theme.Theme, click *widget.Clickable, label string, selected bool)
 // Layout draws the chip.
 func (c ChipStyle) Layout(gtx C) D {
 	th := c.th
-	p := motion.Pressed(gtx, c.click)
-	return squeezeIf(gtx, c.Press, p, motion.DepthButton*1.3, func(gtx C) D {
+	p := animation.Pressed(gtx, c.click)
+	return squeezeIf(gtx, c.Press, p, animation.DepthButton*1.3, func(gtx C) D {
 		return c.click.Layout(gtx, func(gtx C) D {
 			bg, fg, grad := c.Background, c.Foreground, draw.Gradient{}
 			if c.Selected {

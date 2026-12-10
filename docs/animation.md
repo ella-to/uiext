@@ -1,21 +1,21 @@
-# Motion, gestures and effects
+# Animation, gestures and effects
 
-## Motion
+## Animation
 
-`ella.to/uiext/motion` is driven by the frame clock (`gtx.Now`). An
+`ella.to/uiext/animation` is driven by the frame clock (`gtx.Now`). An
 animation in progress asks for the next frame by itself, so there is no
 ticker to run.
 
 ```go
 // A value that glides to its target (a knob, a highlight, a width).
-var x motion.Value
-pos := x.Animate(gtx, target, motion.Quick)
+var x animation.Value
+pos := x.Animate(gtx, target, animation.Quick)
 
 // A one-shot transition (a screen fading in, a toast rising).
-var in motion.Tween
-in.Start(gtx.Now, motion.Fade)
+var in animation.Tween
+in.Start(gtx.Now, animation.Fade)
 p := in.Progress(gtx) // 0 → 1, eased; 1 once done
-motion.Rise(gtx, p, 10, screen)
+animation.Rise(gtx, p, 10, screen)
 ```
 
 - **Durations:** `Quick` (180 ms), `Press`, `Fade`, `Sheet`, `Push`
@@ -25,30 +25,30 @@ motion.Rise(gtx, p, 10, screen)
 - **Transforms:** `Squeeze` (pressed), `Scale`, `Opacity`, `Rise` (fade in
   while rising), `Grow` (fade in while growing), `Slide`, and `Breathe`
   (a slow pulse, for a recording dot).
-- **Press feedback:** `motion.Pressed(gtx, &clickable)` is 1 while pressed
+- **Press feedback:** `animation.Pressed(gtx, &clickable)` is 1 while pressed
   and eases back to 0 after, so even a tap shorter than a frame shows. It
   needs no state beyond Gio's own.
-- **Keyed state:** `motion.Store` keeps a `Value` per key. Every theme has
+- **Keyed state:** `animation.Store` keeps a `Value` per key. Every theme has
   one (`th.Anim`), and components key it by your widget state.
-- **Reduced motion:** `motion.SetReduced(true)` makes every change instant
+- **Reduced motion:** `animation.SetReduced(true)` makes every change instant
   and stops all extra frames, for the system's accessibility setting, for
   screenshots and for tests.
 
 ### Screen transitions
 
-`motion.Layer` records part of the screen each frame and can freeze the
-last frame as a snapshot. `motion.Transition` animates between that
+`animation.Layer` records part of the screen each frame and can freeze the
+last frame as a snapshot. `animation.Transition` animates between that
 snapshot and the live screen. The kinds are `PushIn`, `PopOut`,
 `CrossFade`, `RiseIn`, `FallOut`, `ZoomIn` and `ZoomOut`, and slides
 follow the reading direction. `nav.Stack` and `sheet.Sheet` are built on
 them, and you can use them for any part of a screen that changes:
 
 ```go
-var layer motion.Layer
-var tr motion.Transition
+var layer animation.Layer
+var tr animation.Transition
 
 // when the content changes:
-tr = motion.Transition{Kind: motion.CrossFade, Start: gtx.Now, Duration: motion.Fade}
+tr = animation.Transition{Kind: animation.CrossFade, Start: gtx.Now, Duration: animation.Fade}
 tr.Out, tr.HasOut = layer.Freeze()
 
 // each frame:

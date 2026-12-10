@@ -4,7 +4,8 @@
 // The toolkit is split into small packages that build on each other:
 //
 //	draw      colours and shapes: fills, gradients, strokes, soft shadows
-//	motion    easing, tweens, press feedback, rise and fade
+//	animation easing, springs, tweens, keyframes, press feedback,
+//	          transitions between screens and views
 //	i18n      languages from JSON catalogues, right-to-left, dates
 //	layoutx   layouts that mirror for right-to-left languages, wrapping
 //	          rows, size classes for phones, tablets and desktops

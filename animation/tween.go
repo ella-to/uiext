@@ -1,4 +1,4 @@
-package motion
+package animation
 
 import (
 	"time"
@@ -10,8 +10,8 @@ import (
 // segmented control's highlight, a badge's width. The zero Value starts at
 // the first target it is given, without animating.
 //
-//	var knob motion.Value
-//	x := knob.Animate(gtx, target, motion.Quick) // each frame
+//	var knob animation.Value
+//	x := knob.Animate(gtx, target, animation.Quick) // each frame
 type Value struct {
 	from, to float32
 	start    time.Time

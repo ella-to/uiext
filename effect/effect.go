@@ -21,8 +21,8 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/unit"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
-	"ella.to/uiext/motion"
 )
 
 // Store keeps when each keyed effect started. The zero Store is ready.
@@ -49,7 +49,7 @@ func (s *Store) Has(id string) bool {
 // and forgets the effect when done.
 func (s *Store) Progress(gtx layout.Context, id string, dur time.Duration) float32 {
 	at, ok := s.started[id]
-	if !ok || motion.Reduced() {
+	if !ok || animation.Reduced() {
 		delete(s.started, id)
 		return 1
 	}
@@ -57,12 +57,12 @@ func (s *Store) Progress(gtx layout.Context, id string, dur time.Duration) float
 		at = gtx.Now
 		s.started[id] = at
 	}
-	p := motion.Progress(at, gtx.Now, dur)
+	p := animation.Progress(at, gtx.Now, dur)
 	if p >= 1 {
 		delete(s.started, id)
 		return 1
 	}
-	motion.Invalidate(gtx)
+	animation.Invalidate(gtx)
 	return max(p, 0)
 }
 
@@ -157,8 +157,8 @@ func Appear(gtx layout.Context, s *Store, id string, dur time.Duration, w layout
 	if !s.Has(id) {
 		return w(gtx)
 	}
-	p := motion.EaseOut(s.Progress(gtx, id, dur))
-	return motion.Rise(gtx, p, 14, w)
+	p := animation.EaseOut(s.Progress(gtx, id, dur))
+	return animation.Rise(gtx, p, 14, w)
 }
 
 // Skeleton is a placeholder for content still loading: a rounded block
@@ -181,7 +181,7 @@ func (s Skeleton) Layout(gtx layout.Context, width, height unit.Dp) layout.Dimen
 	sz := image.Pt(w, gtx.Dp(height))
 	rr := draw.RRect(draw.Rect(sz), draw.Uniform(gtx.Dp(s.Radius)))
 	paint.FillShape(gtx.Ops, s.Color, rr.Op(gtx.Ops))
-	if motion.Reduced() {
+	if animation.Reduced() {
 		return layout.Dimensions{Size: sz}
 	}
 	period := s.Period

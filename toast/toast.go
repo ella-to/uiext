@@ -19,11 +19,11 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/kit"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -89,7 +89,7 @@ func (t *Toaster) Replace(now time.Time, m Message) {
 // Dismiss hides the current toast.
 func (t *Toaster) Dismiss(now time.Time) {
 	if t.cur != nil && now.Before(t.until) {
-		t.until = now.Add(motion.Fade)
+		t.until = now.Add(animation.Fade)
 	}
 }
 
@@ -150,12 +150,12 @@ func (t *Toaster) Layout(gtx layout.Context, th *theme.Theme, bottom unit.Dp) la
 	})
 	// It rises and fades in, and fades out at the end.
 	v := float32(1)
-	if !motion.Reduced() {
-		in := motion.EaseOut(motion.Progress(t.from, gtx.Now, motion.Fade))
-		out := float32(t.until.Sub(gtx.Now)) / float32(motion.Fade)
+	if !animation.Reduced() {
+		in := animation.EaseOut(animation.Progress(t.from, gtx.Now, animation.Fade))
+		out := float32(t.until.Sub(gtx.Now)) / float32(animation.Fade)
 		v = max(0, min(in, out, 1))
 		if v < 1 {
-			motion.Invalidate(gtx)
+			animation.Invalidate(gtx)
 		}
 	}
 	off := t.Offset

@@ -11,12 +11,12 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"ella.to/uiext/animation"
 	"ella.to/uiext/draw"
 	"ella.to/uiext/i18n"
 	"ella.to/uiext/icon"
 	"ella.to/uiext/kit"
 	"ella.to/uiext/layoutx"
-	"ella.to/uiext/motion"
 	"ella.to/uiext/theme"
 )
 
@@ -148,14 +148,14 @@ func (b TabBarStyle) item(gtx C, i int) {
 	th, t := b.th, b.tabs
 	it := t.Items[i]
 	c := &t.clicks[i]
-	p := motion.Pressed(gtx, c)
+	p := animation.Pressed(gtx, c)
 	c.Layout(gtx, func(gtx C) D {
 		col := b.Inactive
 		if t.Selected == i {
 			col = b.Active
 		}
 		gtx.Constraints.Min = gtx.Constraints.Max
-		return motion.Squeeze(gtx, p, 0.08, func(gtx C) D {
+		return animation.Squeeze(gtx, p, 0.08, func(gtx C) D {
 			return layout.Center.Layout(gtx, func(gtx C) D {
 				ts := th.Type.Caption
 				ts.Size, ts.Weight, ts.LineHeight = 11.5, 600, 0
