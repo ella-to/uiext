@@ -1,9 +1,11 @@
 package kit
 
 import (
+	"image"
 	"image/color"
 
 	"gioui.org/layout"
+	"gioui.org/op/clip"
 	"gioui.org/unit"
 	"gioui.org/widget"
 
@@ -78,6 +80,18 @@ func (b BubbleStyle) Layout(gtx C, content layout.Widget) D {
 // aligning it.
 func (b BubbleStyle) Draw(gtx C, content layout.Widget) D {
 	call, d := draw.Record(gtx, func(gtx C) D { return b.Inset.Layout(gtx, content) })
+	draw.Paint(gtx, draw.Rect(d.Size), b.corners(gtx), b.Background, b.Gradient)
+	call.Add(gtx.Ops)
+	return d
+}
+
+// Shape is the bubble's outline at size: to clip what is drawn over it
+// (an effect, a picture).
+func (b BubbleStyle) Shape(gtx C, size image.Point) clip.RRect {
+	return draw.RRect(draw.Rect(size), b.corners(gtx))
+}
+
+func (b BubbleStyle) corners(gtx C) draw.Corners {
 	big, small := gtx.Dp(b.Radius), gtx.Dp(b.TailRadius)
 	cs := draw.Uniform(big)
 	if b.Tail {
@@ -88,9 +102,7 @@ func (b BubbleStyle) Draw(gtx C, content layout.Widget) D {
 			cs.SW = small
 		}
 	}
-	draw.Paint(gtx, draw.Rect(d.Size), cs, b.Background, b.Gradient)
-	call.Add(gtx.Ops)
-	return d
+	return cs
 }
 
 // DaySeparator is a centred pill naming a day between messages ("Today").
