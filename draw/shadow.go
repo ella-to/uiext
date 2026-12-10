@@ -43,7 +43,7 @@ func (s Shadow) Layout(gtx layout.Context, sz image.Point, radius int) {
 		r := image.Rect(-grow, off-grow, sz.X+grow, sz.Y+off+grow)
 		c := s.Color
 		c.A = a
-		paint.FillShape(gtx.Ops, c, RRect(r, Uniform(radius+grow)).Op(gtx.Ops))
+		FillCorners(gtx, r, Uniform(radius+grow), c)
 	}
 }
 
@@ -54,7 +54,7 @@ func Glow(gtx layout.Context, sz image.Point, radius int, c color.NRGBA, rings i
 		g := gtx.Dp(unit.Dp(2 * i))
 		d := gtx.Dp(drop)
 		r := image.Rect(-g, -g+d, sz.X+g, sz.Y+g+d)
-		paint.FillShape(gtx.Ops, c, RRect(r, Uniform(radius+g)).Op(gtx.Ops))
+		FillCorners(gtx, r, Uniform(radius+g), c)
 	}
 }
 

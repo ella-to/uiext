@@ -55,7 +55,14 @@ func FillCorners(gtx layout.Context, r image.Rectangle, cs Corners, c color.NRGB
 	if c.A == 0 || r.Empty() {
 		return
 	}
-	paint.FillShape(gtx.Ops, c, RRect(r, cs).Op(gtx.Ops))
+	defer PushRRect(gtx, r, cs).Pop()
+	fill(gtx, c)
+}
+
+// fill paints the current clip in c.
+func fill(gtx layout.Context, c color.NRGBA) {
+	paint.ColorOp{Color: c}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
 }
 
 // Stroke outlines r rounded by radius, width pixels wide, in c.
@@ -63,12 +70,74 @@ func Stroke(gtx layout.Context, r image.Rectangle, radius int, width float32, c 
 	StrokeCorners(gtx, r, Uniform(radius), width, c)
 }
 
-// StrokeCorners outlines r with per-corner radii.
+// StrokeCorners outlines r with per-corner radii, the line centred on r's
+// edge.
+//
+// The outline is filled, not stroked: the band between r grown and r
+// shrunk by half the width, one traced against the other. It draws what
+// a stroke would, but Gio expands strokes into outlines on the CPU every
+// frame, and a screen of outlined cards and fields spends most of its
+// frame doing that.
 func StrokeCorners(gtx layout.Context, r image.Rectangle, cs Corners, width float32, c color.NRGBA) {
 	if c.A == 0 || r.Empty() || width <= 0 {
 		return
 	}
-	paint.FillShape(gtx.Ops, c, clip.Stroke{Path: RRect(r, cs).Path(gtx.Ops), Width: width}.Op())
+	defer pushOutline(gtx, r, cs.clampTo(r), width).Pop()
+	fill(gtx, c)
+}
+
+// frect is a rectangle with float corners.
+type frect struct{ x0, y0, x1, y1 float32 }
+
+func (r frect) Dx() float32 { return r.x1 - r.x0 }
+func (r frect) Dy() float32 { return r.y1 - r.y0 }
+
+// fr is r shrunk by d on every side (grown, when d is negative).
+func fr(r image.Rectangle, d float32) frect {
+	return frect{float32(r.Min.X) + d, float32(r.Min.Y) + d, float32(r.Max.X) - d, float32(r.Max.Y) - d}
+}
+
+// cornersF is cs grown by d (a radius never goes below zero).
+func cornersF(cs Corners, d float32) [4]float32 {
+	g := func(v int) float32 {
+		if v == 0 {
+			return 0
+		}
+		return max(0, float32(v)+d)
+	}
+	return [4]float32{g(cs.NW), g(cs.NE), g(cs.SE), g(cs.SW)}
+}
+
+// rrectPath adds r with radii nw, ne, se, sw to p as a closed contour,
+// clockwise on screen, or anticlockwise when reverse (a hole in a
+// non-zero fill).
+func rrectPath(p *clip.Path, r frect, c [4]float32, reverse bool) {
+	const k = 1 - 4*(math.Sqrt2-1)/3 // where a quarter circle's controls sit
+	nw, ne, se, sw := c[0], c[1], c[2], c[3]
+	w, n, e, s := r.x0, r.y0, r.x1, r.y1
+	if !reverse {
+		p.MoveTo(f32.Pt(w+nw, n))
+		p.LineTo(f32.Pt(e-ne, n))
+		p.CubeTo(f32.Pt(e-ne*k, n), f32.Pt(e, n+ne*k), f32.Pt(e, n+ne))
+		p.LineTo(f32.Pt(e, s-se))
+		p.CubeTo(f32.Pt(e, s-se*k), f32.Pt(e-se*k, s), f32.Pt(e-se, s))
+		p.LineTo(f32.Pt(w+sw, s))
+		p.CubeTo(f32.Pt(w+sw*k, s), f32.Pt(w, s-sw*k), f32.Pt(w, s-sw))
+		p.LineTo(f32.Pt(w, n+nw))
+		p.CubeTo(f32.Pt(w, n+nw*k), f32.Pt(w+nw*k, n), f32.Pt(w+nw, n))
+		p.Close()
+		return
+	}
+	p.MoveTo(f32.Pt(w+nw, n))
+	p.CubeTo(f32.Pt(w+nw*k, n), f32.Pt(w, n+nw*k), f32.Pt(w, n+nw))
+	p.LineTo(f32.Pt(w, s-sw))
+	p.CubeTo(f32.Pt(w, s-sw*k), f32.Pt(w+sw*k, s), f32.Pt(w+sw, s))
+	p.LineTo(f32.Pt(e-se, s))
+	p.CubeTo(f32.Pt(e-se*k, s), f32.Pt(e, s-se*k), f32.Pt(e, s-se))
+	p.LineTo(f32.Pt(e, n+ne))
+	p.CubeTo(f32.Pt(e, n+ne*k), f32.Pt(e-ne*k, n), f32.Pt(e-ne, n))
+	p.LineTo(f32.Pt(w+nw, n))
+	p.Close()
 }
 
 // Gradient is a linear gradient between two colours. Angle picks the
@@ -94,7 +163,7 @@ func (g Gradient) IsZero() bool { return g.From == (color.NRGBA{}) && g.To == (c
 // FillGradient paints the clip shape rr with g across rr's rectangle.
 func FillGradient(gtx layout.Context, rr clip.RRect, g Gradient) {
 	r := rr.Rect
-	defer rr.Push(gtx.Ops).Pop()
+	defer PushRRect(gtx, r, Corners{rr.NW, rr.NE, rr.SE, rr.SW}).Pop()
 	lg := paint.LinearGradientOp{Color1: g.From, Color2: g.To}
 	switch g.Direction {
 	case Horizontal:
@@ -122,17 +191,22 @@ func Paint(gtx layout.Context, r image.Rectangle, cs Corners, c color.NRGBA, g G
 
 // Circle paints a disc of diameter d at the origin.
 func Circle(gtx layout.Context, d int, c color.NRGBA) {
-	paint.FillShape(gtx.Ops, c, clip.Ellipse{Max: image.Pt(d, d)}.Op(gtx.Ops))
+	if c.A == 0 || d <= 0 {
+		return
+	}
+	defer PushEllipse(gtx, image.Rect(0, 0, d, d)).Pop()
+	fill(gtx, c)
 }
 
 // Dot paints a disc of radius r centred on p (sub-pixel positions are
 // rounded). Handy for round line caps.
 func Dot(gtx layout.Context, p f32.Point, r float32, c color.NRGBA) {
 	rect := image.Rect(int(p.X-r+.5), int(p.Y-r+.5), int(p.X+r+.5), int(p.Y+r+.5))
-	if rect.Dx() < 1 {
+	if rect.Dx() < 1 || c.A == 0 {
 		return
 	}
-	paint.FillShape(gtx.Ops, c, clip.Ellipse(rect).Op(gtx.Ops))
+	defer PushEllipse(gtx, rect).Pop()
+	fill(gtx, c)
 }
 
 // FillAll paints the whole area of the constraints' maximum.
@@ -197,25 +271,30 @@ func Arc(gtx layout.Context, c f32.Point, r, start, sweep, width float32, col co
 	if sweep == 0 || r <= 0 {
 		return
 	}
+	// Filled, not stroked (see StrokeCorners): along the outer edge, back
+	// along the inner one.
 	from := f32.Pt(c.X+r*cos32(start), c.Y+r*sin32(start))
+	end := start + sweep
+	ro, ri := r+width/2, max(0, r-width/2)
 	var p clip.Path
 	p.Begin(gtx.Ops)
-	p.MoveTo(from)
-	rel := c.Sub(from)
-	p.Arc(rel, rel, sweep)
-	paint.FillShape(gtx.Ops, col, clip.Stroke{Path: p.End(), Width: width}.Op())
-	end := start + sweep
+	p.MoveTo(f32.Pt(c.X+ro*cos32(start), c.Y+ro*sin32(start)))
+	p.ArcTo(c, c, sweep)
+	p.LineTo(f32.Pt(c.X+ri*cos32(end), c.Y+ri*sin32(end)))
+	p.ArcTo(c, c, -sweep)
+	p.Close()
+	paint.FillShape(gtx.Ops, col, clip.Outline{Path: p.End()}.Op())
 	Dot(gtx, from, width/2, col)
 	Dot(gtx, f32.Pt(c.X+r*cos32(end), c.Y+r*sin32(end)), width/2, col)
 }
 
 // Ring strokes a whole circle of radius r about c.
 func Ring(gtx layout.Context, c f32.Point, r, width float32, col color.NRGBA) {
-	if r <= 0 {
+	if r <= 0 || col.A == 0 {
 		return
 	}
-	rect := image.Rect(int(c.X-r+.5), int(c.Y-r+.5), int(c.X+r+.5), int(c.Y+r+.5))
-	paint.FillShape(gtx.Ops, col, clip.Stroke{Path: clip.Ellipse(rect).Path(gtx.Ops), Width: width}.Op())
+	defer pushRing(gtx, c, r, width).Pop()
+	fill(gtx, col)
 }
 
 func cos32(a float32) float32 { return float32(math.Cos(float64(a))) }
