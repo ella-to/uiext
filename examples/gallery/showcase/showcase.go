@@ -30,6 +30,7 @@ type State struct {
 	Chips                                                                    [5]widget.Clickable
 	ChipOn                                                                   [5]bool
 	Rows                                                                     [4]widget.Clickable
+	Actions                                                                  [4]widget.Clickable
 	Volume                                                                   widget.Float
 	List                                                                     layout.List
 
@@ -255,10 +256,24 @@ func lists(gtx C, th *theme.Theme, s *State) D {
 	a.Square = true
 	team.Leading = a.Layout
 	team.Meta = th.Language.Stamp(now.Add(-26*time.Hour), now)
-	return kit.Group(th).Layout(gtx,
-		ada.Layout, team.Layout,
-		kit.NavRow(th, &s.Rows[2], icon.Palette, th.Palette.Accent, "Appearance", "Dark, light or as the system").Layout,
-		kit.NavRow(th, &s.Rows[3], icon.Shield, th.Palette.Success.Fg, "Privacy", "").Layout,
+	del := kit.ActionTile(th, &s.Actions[3], icon.Trash, "Delete")
+	del.Danger = true
+	return layoutx.VStack(gtx, 14,
+		func(gtx C) D {
+			return kit.Group(th).Layout(gtx,
+				ada.Layout, team.Layout,
+				kit.NavRow(th, &s.Rows[2], icon.Palette, th.Palette.Accent, "Appearance", "Dark, light or as the system").Layout,
+				kit.NavRow(th, &s.Rows[3], icon.Shield, th.Palette.Success.Fg, "Privacy", "").Layout,
+			)
+		},
+		func(gtx C) D {
+			return layoutx.Grid(gtx, 4, 10,
+				kit.ActionTile(th, &s.Actions[0], icon.Copy, "Copy").Layout,
+				kit.ActionTile(th, &s.Actions[1], icon.Move, "Move").Layout,
+				kit.ActionTile(th, &s.Actions[2], icon.Share, "Share").Layout,
+				del.Layout,
+			)
+		},
 	)
 }
 
@@ -297,7 +312,16 @@ func chat(gtx C, th *theme.Theme, s *State) D {
 		kit.DaySeparator(th, th.Language.T("Today")),
 		func(gtx C) D { return in.Layout(gtx, in.Text("Did the engine run?")) },
 		func(gtx C) D { return inTail.Layout(gtx, inTail.Text("سلام! موتور کار کرد؟")) },
-		func(gtx C) D { return out.Layout(gtx, out.Text("It did — first try.")) },
+		func(gtx C) D {
+			return out.Layout(gtx, func(gtx C) D {
+				return layoutx.Column(gtx,
+					func(gtx C) D {
+						return layoutx.Inset{Bottom: 6}.Layout(gtx, kit.Quote(th, "Ada", "Did the engine run?").OnFill(out.Foreground).Layout)
+					},
+					out.Text("It did — first try."),
+				)
+			})
+		},
 		func(gtx C) D { return outTail.Layout(gtx, outTail.Text("Come and see it 🎉")) },
 		func(gtx C) D { return kit.Card(th).Layout(gtx, comp.Layout) },
 	)
