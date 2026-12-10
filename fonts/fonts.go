@@ -57,3 +57,27 @@ func Join(colls ...[]font.FontFace) []font.FontFace {
 	}
 	return out
 }
+
+// Weights are the weights interfaces use, Normal to Black.
+var Weights = []font.Weight{font.Normal, font.Medium, font.SemiBold, font.Bold, font.ExtraBold, font.Black}
+
+// AtWeights registers each face of coll again at every weight in ws
+// (Weights when nil). Gio's shaper does not fall back to another weight
+// of a typeface for glyphs the requested weight's font lacks: a font that
+// fills in a script (Persian, emoji) must be registered at every weight
+// the interface uses, or bold text in that script draws as boxes. The
+// glyphs are drawn at the face's own weight.
+func AtWeights(coll []font.FontFace, ws []font.Weight) []font.FontFace {
+	if ws == nil {
+		ws = Weights
+	}
+	var out []font.FontFace
+	for _, f := range coll {
+		for _, w := range ws {
+			g := f
+			g.Font.Weight = w
+			out = append(out, g)
+		}
+	}
+	return out
+}

@@ -11,10 +11,17 @@ import (
 	"gioui.org/widget"
 )
 
+// Pressable is a widget state that records its presses: *widget.Clickable,
+// *widget.Bool.
+type Pressable interface {
+	Pressed() bool
+	History() []widget.Press
+}
+
 // Pressed is how pressed c looks, 0 to 1: 1 while a finger or button is
 // down on it, easing back to 0 over Press after it lifts. A tap shorter
-// than a frame still flashes. It needs no state beyond the Clickable.
-func Pressed(gtx layout.Context, c *widget.Clickable) float32 {
+// than a frame still flashes. It needs no state beyond the widget's own.
+func Pressed(gtx layout.Context, c Pressable) float32 {
 	if c.Pressed() {
 		return 1
 	}

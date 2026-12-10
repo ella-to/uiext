@@ -11,6 +11,8 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 	"gioui.org/widget"
+
+	"ella.to/uiext/i18n"
 )
 
 // Family picks one of the theme's typefaces.
@@ -84,7 +86,11 @@ type Text struct {
 	Truncator string
 	// WrapPolicy chooses where lines break.
 	WrapPolicy text.WrapPolicy
-	Text       string
+	// OwnDirection lays the text out in its own direction, from its first
+	// letter, rather than the interface's: for content (a message, a
+	// name) that may be in another script than the interface.
+	OwnDirection bool
+	Text         string
 
 	shaper *text.Shaper
 	typo   *Typography
@@ -106,11 +112,17 @@ func (t Text) Layout(gtx layout.Context) layout.Dimensions {
 	if t.MaxLines > 0 && l.Truncator == "" {
 		l.Truncator = "…"
 	}
+	if t.OwnDirection {
+		gtx = i18n.OwnDirection(gtx, s)
+	}
 	m := op.Record(gtx.Ops)
 	paint.ColorOp{Color: t.Color}.Add(gtx.Ops)
 	c := m.Stop()
 	return l.Layout(gtx, t.shaper, t.typo.Font(t.Style), t.Style.Size, s, c)
 }
+
+// Own lays the text out in its own direction (see OwnDirection).
+func (t Text) Own() Text { t.OwnDirection = true; return t }
 
 // One limits the text to a single line ending in an ellipsis.
 func (t Text) One() Text { t.MaxLines = 1; return t }

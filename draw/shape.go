@@ -3,6 +3,7 @@ package draw
 import (
 	"image"
 	"image/color"
+	"math"
 
 	"gioui.org/f32"
 	"gioui.org/layout"
@@ -188,3 +189,34 @@ func Behind(gtx layout.Context, w layout.Widget, bg func(gtx layout.Context, sz 
 
 // Pt converts an integer point to f32.
 func Pt(p image.Point) f32.Point { return f32.Pt(float32(p.X), float32(p.Y)) }
+
+// Arc strokes a circular arc of radius r about centre c, starting at
+// angle start (radians, 0 is the reading-independent east, clockwise on
+// screen) and sweeping sweep radians, width pixels wide with round caps.
+func Arc(gtx layout.Context, c f32.Point, r, start, sweep, width float32, col color.NRGBA) {
+	if sweep == 0 || r <= 0 {
+		return
+	}
+	from := f32.Pt(c.X+r*cos32(start), c.Y+r*sin32(start))
+	var p clip.Path
+	p.Begin(gtx.Ops)
+	p.MoveTo(from)
+	rel := c.Sub(from)
+	p.Arc(rel, rel, sweep)
+	paint.FillShape(gtx.Ops, col, clip.Stroke{Path: p.End(), Width: width}.Op())
+	end := start + sweep
+	Dot(gtx, from, width/2, col)
+	Dot(gtx, f32.Pt(c.X+r*cos32(end), c.Y+r*sin32(end)), width/2, col)
+}
+
+// Ring strokes a whole circle of radius r about c.
+func Ring(gtx layout.Context, c f32.Point, r, width float32, col color.NRGBA) {
+	if r <= 0 {
+		return
+	}
+	rect := image.Rect(int(c.X-r+.5), int(c.Y-r+.5), int(c.X+r+.5), int(c.Y+r+.5))
+	paint.FillShape(gtx.Ops, col, clip.Stroke{Path: clip.Ellipse(rect).Path(gtx.Ops), Width: width}.Op())
+}
+
+func cos32(a float32) float32 { return float32(math.Cos(float64(a))) }
+func sin32(a float32) float32 { return float32(math.Sin(float64(a))) }

@@ -22,8 +22,8 @@ func TestCollectionsParse(t *testing.T) {
 		"inter":           {inter.Collection(), inter.Typeface, 4},
 		"instrumentserif": {instrumentserif.Collection(), instrumentserif.Typeface, 2},
 		"jetbrainsmono":   {jetbrainsmono.Collection(), jetbrainsmono.Typeface, 2},
-		"notoemoji":       {notoemoji.Collection(), notoemoji.Typeface, 1},
-		"vazirmatn":       {vazirmatn.Collection(), vazirmatn.Typeface, 1},
+		"notoemoji":       {notoemoji.Collection(), notoemoji.Typeface, 6},
+		"vazirmatn":       {vazirmatn.Collection(), vazirmatn.Typeface, 6},
 	} {
 		if len(c.faces) != c.n {
 			t.Errorf("%s: %d faces, want %d", name, len(c.faces), c.n)
@@ -34,7 +34,7 @@ func TestCollectionsParse(t *testing.T) {
 			}
 		}
 	}
-	if n := len(fonts.Join(inter.Collection(), notoemoji.Collection())); n != 5 {
+	if n := len(fonts.Join(inter.Collection(), notoemoji.Collection())); n != 10 {
 		t.Errorf("Join: %d", n)
 	}
 }

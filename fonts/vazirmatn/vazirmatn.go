@@ -20,10 +20,11 @@ var (
 )
 
 var load = sync.OnceValue(func() []font.FontFace {
-	return fonts.Load(
+	return fonts.AtWeights(fonts.Load(
 		fonts.Face{Data: vazirmatn, Typeface: Typeface, Weight: font.Normal, Style: font.Regular},
-	)
+	), nil)
 })
 
-// Collection is the family's faces, parsed once.
+// Collection is the family's faces, parsed once, registered at every
+// weight (see fonts.AtWeights) so bold text in its script draws too.
 func Collection() []font.FontFace { return load() }
