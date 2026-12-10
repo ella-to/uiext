@@ -39,6 +39,9 @@ type Tabs struct {
 	// Action is an optional primary action drawn with the destinations (a
 	// tab bar's centre button, a rail's or sidebar's button).
 	Action *widget.Clickable
+	// ActionDisabled dims the action and keeps it from taps (adding is
+	// not possible right now).
+	ActionDisabled bool
 }
 
 // Update handles taps; it reports whether the selection changed.
@@ -137,7 +140,7 @@ func (b TabBarStyle) Layout(gtx C) D {
 		x := place(slots/2) + (cell-size)/2
 		off := op.Offset(image.Pt(x, (h-size)/2)).Push(gtx.Ops)
 		ib := kit.KindIconButton(th, t.Action, b.ActionKind, b.ActionIcon)
-		ib.Size, ib.IconSize = 50, 28
+		ib.Size, ib.IconSize, ib.Disabled = 50, 28, t.ActionDisabled
 		ib.Layout(gtx)
 		off.Pop()
 	}
@@ -241,7 +244,7 @@ func (r RailStyle) Layout(gtx C) D {
 		if r.ActionIcon != nil && t.Action != nil {
 			kids = append(kids, layout.Rigid(func(gtx C) D {
 				ib := kit.KindIconButton(th, t.Action, r.ActionKind, r.ActionIcon)
-				ib.Size, ib.IconSize = 56, 28
+				ib.Size, ib.IconSize, ib.Disabled = 56, 28, t.ActionDisabled
 				return ib.Layout(gtx)
 			}))
 		}

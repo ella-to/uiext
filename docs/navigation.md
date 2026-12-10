@@ -28,6 +28,8 @@ sc.Layout(gtx, th, safe, func(gtx C, in layoutx.SafeArea) D {
 ```
 
 - `Item.Badge` shows a count, and `Item.Dot` a dot.
+- `Tabs.ActionDisabled` dims the action and keeps it from taps, in every
+  form (adding is not possible right now).
 - `Scaffold.SidebarAction` replaces the sidebar's action with a
   full-width button. `SidebarExtra` adds sections such as folders (draw
   their entries with `SidebarStyle.NavItem`), and `SidebarFooter` adds
@@ -73,6 +75,7 @@ bar.Actions = []layout.Widget{share.Layout}
 bar.Centered = true         // iOS; leading otherwise
 bar.SafeTop = safe.Top
 bar.Background, bar.Divider = th.Palette.Background, true
+bar.Tint = th.Palette.Text  // Back's colour; the accent by default
 ```
 
 ### Large title

@@ -43,6 +43,8 @@ type BarStyle struct {
 	Divider    bool
 	// SafeTop is the status bar's height above the bar.
 	SafeTop unit.Dp
+	// Tint colours Back and its label; zero is the palette's accent.
+	Tint color.NRGBA
 
 	th *theme.Theme
 }
@@ -120,18 +122,25 @@ func (b BarStyle) title(gtx C) D {
 	})
 }
 
+func (b BarStyle) tint() color.NRGBA {
+	if b.Tint != (color.NRGBA{}) {
+		return b.Tint
+	}
+	return b.th.Palette.Accent
+}
+
 func (b BarStyle) backButton(gtx C) D {
 	th := b.th
 	if b.BackLabel == "" {
 		ib := kit.IconButton(th, b.Back, icon.Back)
 		ib.IconSize = 24
-		ib.Foreground = th.Palette.Accent
+		ib.Foreground = b.tint()
 		return ib.Layout(gtx)
 	}
 	return b.Back.Layout(gtx, func(gtx C) D {
 		return layoutx.Inset{Start: 4, End: 8}.Layout(gtx, func(gtx C) D {
-			return layoutx.HStack(gtx, 2, icon.Widget(icon.Back, 24, th.Palette.Accent),
-				th.Text(th.Type.Headline, b.BackLabel).In(th.Palette.Accent).One().Layout)
+			return layoutx.HStack(gtx, 2, icon.Widget(icon.Back, 24, b.tint()),
+				th.Text(th.Type.Headline, b.BackLabel).In(b.tint()).One().Layout)
 		})
 	})
 }
@@ -156,6 +165,8 @@ type LargeTitle struct {
 	BarHeight unit.Dp
 	// Style is the large title's text style; zero is the theme's Display.
 	Style theme.TextStyle
+	// Tint colours Back in the bar; zero is the palette's accent.
+	Tint color.NRGBA
 
 	block int
 }
@@ -243,7 +254,7 @@ func (lt *LargeTitle) Bar(gtx C, th *theme.Theme, scrolled int) D {
 		o.Pop()
 		off.Pop()
 	}
-	bar := BarStyle{Back: lt.Back, BackLabel: lt.BackLabel, Actions: lt.Actions, Height: h, SafeTop: lt.SafeTop, th: th}
+	bar := BarStyle{Back: lt.Back, BackLabel: lt.BackLabel, Actions: lt.Actions, Height: h, SafeTop: lt.SafeTop, Tint: lt.Tint, th: th}
 	bar.Title = ""
 	return bar.Layout(gtx)
 }

@@ -153,3 +153,36 @@ func TestEdgeTapReachesPage(t *testing.T) {
 		t.Error("a tap on the edge did not reach the page")
 	}
 }
+
+// A disabled action takes no taps.
+func TestTabBarActionDisabled(t *testing.T) {
+	th := theme.New(theme.PaperLight())
+	var add widget.Clickable
+	tabs := &Tabs{Items: []Item{{Icon: icon.Home, Label: "Home"}, {Icon: icon.Settings, Label: "Settings"}}, Action: &add, ActionDisabled: true}
+	g := &rig{now: time.Unix(10, 0)}
+	draw := func(gtx layout.Context) {
+		bar := TabBar(th, tabs)
+		bar.ActionIcon = icon.Plus
+		bar.Layout(gtx)
+	}
+	g.frame(draw)
+	g.r.Queue(
+		pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(200, 769)},
+		pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(200, 769)},
+	)
+	clicked := false
+	g.frame(func(gtx layout.Context) { clicked = add.Clicked(gtx); draw(gtx) })
+	if clicked {
+		t.Error("a disabled action was tapped")
+	}
+	tabs.ActionDisabled = false
+	g.frame(draw)
+	g.r.Queue(
+		pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(200, 769)},
+		pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(200, 769)},
+	)
+	g.frame(func(gtx layout.Context) { clicked = add.Clicked(gtx); draw(gtx) })
+	if !clicked {
+		t.Error("the action, enabled again, took no tap")
+	}
+}
