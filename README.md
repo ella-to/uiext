@@ -113,7 +113,9 @@ UIEXT_DOCS=1 go test ./internal/shot -run TestDocs   # regenerate docs/images
 SHOT_DIR=/tmp/shots go test ./internal/shot          # every component, every look, LTR and RTL
 ```
 
-## Fonts
+## Licence
+
+uiext is under the [MIT licence](LICENSE).
 
 The fonts under `fonts/` are under the SIL Open Font License; see the
 `OFL.txt` beside each. Import only the families you use: each is its own
