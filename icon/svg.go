@@ -432,6 +432,23 @@ func parsePath(d string) ([]subpath, error) {
 		}
 		prev = cmd
 	}
+	// A control point on its curve's end gives the stroker a tangent of
+	// no length, which it draws as a seam: move it a hair along the curve.
+	for k := range subs {
+		from := subs[k].start
+		for i := range subs[k].segs {
+			sg := &subs[k].segs[i]
+			if sg.cubic {
+				if coincide(sg.c1, from) {
+					sg.c1 = from.Add(sg.c2.Sub(from).Mul(0.02))
+				}
+				if coincide(sg.c2, sg.to) {
+					sg.c2 = sg.to.Add(sg.c1.Sub(sg.to).Mul(0.02))
+				}
+			}
+			from = sg.to
+		}
+	}
 	// A point drawn as "h.01" is a dot: give it a real length so it shows
 	// with its round caps.
 	for k := range subs {
@@ -442,4 +459,9 @@ func parsePath(d string) ([]subpath, error) {
 		}
 	}
 	return subs, nil
+}
+
+func coincide(a, b f32.Point) bool {
+	d := a.Sub(b)
+	return d.X*d.X+d.Y*d.Y < 1e-6
 }
